@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Weiyang Engineering",
+    "description": "Engineering toolkit and selectable engineering agent preset for DeepSeek Harness: deterministic calculation and verification, workspace ledger, Taihe-compatible domain records, extractive gist, and shell, file, search, web, subagent and planning tools. Separate plugin; does not register a default preset or model route.",
+    "detail": "docs/DETAIL.md"
+  }
+}

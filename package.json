@@ -1,0 +1,62 @@
+{
+  "name": "@dsm93721/dsh-weiyang-engineering",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Engineering toolkit and selectable engineering agent preset for DeepSeek Harness. Provides deterministic calculation and verification (weiyang_check), a workspace ledger with bounded next-step suggestions (weiyang), Taihe-compatible domain records (weiyang_taihe), extractive gist (weiyang_gist), and the weiyang-playbook skill. The engineering preset composes shell, files, search, web, subagents and planning tools. Does not register a default preset or model route and does not overlap with the self-evolution plugin.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-preset",
+    "engineering",
+    "calculation",
+    "verification",
+    "computer-use",
+    "search",
+    "toolkit",
+    "deterministic-check",
+    "workspace-ledger",
+    "taihe-compatible",
+    "gist",
+    "mit-license"
+  ],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./engine": "./lib/engine.js",
+    "./store": "./lib/store.js",
+    "./schema": "./lib/schema.js",
+    "./check": "./lib/check.js",
+    "./taihe": "./lib/taihe/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/engine.test.mjs test/check.test.mjs test/tools.test.mjs test/concurrency.test.mjs test/taihe/engine.test.mjs test/taihe/verify.test.mjs test/taihe/tools.test.mjs test/taihe/gist.test.mjs && node test/registration-smoke.mjs && node test/taihe/registration-smoke.mjs && node test/preset-check.mjs"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib",
+    "test",
+    "locale",
+    "docs",
+    "skills",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.4.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

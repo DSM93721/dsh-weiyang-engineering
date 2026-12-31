@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Weiyang open inquiry emblem">
+  <title>未央：开放弧线与上升探针</title>
+  <desc>An open horizon arc with three survey nodes and a rising query path crossing its gap.</desc>
+  <path d="M28.2 22.6A10.4 10.4 0 1 1 26.7 10.5" fill="none" stroke="#0f766e" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M9.5 25.2L15.3 21.4L20.6 23.2L28.2 11.6" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24.9 11.6L28.2 11.6L28.2 14.9" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="9.5" cy="25.2" r="2.2" fill="#0f766e"/>
+  <circle cx="15.3" cy="21.4" r="2.2" fill="#0f766e"/>
+  <circle cx="20.6" cy="23.2" r="2.2" fill="#0f766e"/>
+</svg>

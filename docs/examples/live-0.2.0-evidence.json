@@ -1,0 +1,65 @@
+{
+  "description": "Sanitized summary of the pre-release live check. Real session identifiers, local paths and UI captures are omitted.",
+  "observedAt": "2026-12-31T04:34:03.637Z",
+  "session": "session-example-new-weiyang",
+  "sessionTitle": "未央预设自检",
+  "agentPreset": "weiyang",
+  "requestHeaderToolCount": 55,
+  "addedWeiyangTools": [
+    "weiyang",
+    "weiyang_check",
+    "weiyang_gist",
+    "weiyang_taihe"
+  ],
+  "missingFromReferenceTaiheCatalog": [],
+  "systemSections": [
+    {
+      "name": "deployment:persona-prefix",
+      "chars": 2266,
+      "description": "未央 persona"
+    },
+    {
+      "name": "weiyang:default-system",
+      "chars": 2654,
+      "description": "当次快照；最终代码补回 path.* 边界后为 2771 字符"
+    },
+    {
+      "name": "weiyang:flow-authority",
+      "chars": 1090,
+      "description": "lead 流程治理说明"
+    },
+    {
+      "name": "taihe:default-system",
+      "chars": 2206,
+      "description": "核对期间太和仍安装；卸载后应消失"
+    }
+  ],
+  "liveFlowCall": {
+    "tool": "plan_status",
+    "resultText": "{\"active\":false}",
+    "isError": false
+  },
+  "legacyRead": {
+    "observedAt": "2026-12-31T04:35:29.608Z",
+    "session": "session-example-legacy-taihe",
+    "access": "read-only",
+    "ok": true,
+    "ledger": "<workspace>/.dsh/taihe/sessions/<legacy-session-stem>.json",
+    "summary": "太和台账总览（order=20）：案卷 5，evidence 0，tests 1，councils 0，clarifications 2，incidents 2，archives 5，designs 5，reflections 0，acts 0，paths 0。",
+    "note": "测试会话 B 为先前太和 0.9.0 会话；核对只读且未改写旧文件。"
+  },
+  "legacyReadWithLegacySessionId": {
+    "observedAt": "2026-12-31T04:49:28.679Z",
+    "tool": "weiyang_taihe status (read-only, explicit legacySessionId)",
+    "callerSession": "session-example-new-reader",
+    "ok": true,
+    "readOnlyLegacy": true,
+    "ledger": "<workspace>/.dsh/taihe/sessions/<legacy-session-stem>.json",
+    "summary": "太和台账总览（order=20）：案卷 5，evidence 0，tests 1，councils 0，clarifications 2，incidents 2，archives 5，designs 5，reflections 0，acts 0，paths 0。",
+    "note": "新会话显式传入旧台账所属会话标识的只读验证；测试会话标识已替换为示例。"
+  },
+  "limitations": [
+    "This is a pre-release local smoke record, not independent verification or a behavioral A/B study.",
+    "The real identifiers and screen capture were removed during publication sanitization."
+  ]
+}
