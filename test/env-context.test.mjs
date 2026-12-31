@@ -7,7 +7,6 @@ import {
   detectHardware,
   formatHardware,
   inject,
-  METHOD_HABITS_TEXT,
   name,
   normalizeConfig,
   reduceSessionEvent,
@@ -108,7 +107,7 @@ test('env context registers a non-required runtime context and renders linked sn
   const harness = makeHarness();
   assert.equal(name, 'weiyang-env-context');
   assert.deepEqual([...inject].sort(), ['agents', 'systemPrompt']);
-  assert.equal(harness.contexts.length, 2);
+  assert.equal(harness.contexts.length, 1);
   const definition = harness.contexts[0];
   assert.equal(definition.name, 'weiyang:env');
   assert.equal(definition.order, 230);
@@ -123,39 +122,17 @@ test('env context registers a non-required runtime context and renders linked sn
   assert.match(text, /not billing/);
   assert.doesNotMatch(text, /15000/);
   assert.doesNotMatch(text, /goal=|plan=|jobs=|team=|sub=|ws=|fb=/);
-  const habits = harness.contexts[1];
-  assert.equal(habits.name, 'weiyang:method-habits');
-  assert.equal(habits.order, 235);
-  assert.equal(habits.required, false);
-  assert.equal(habits.interpolate, false);
-  assert.equal(habits.text({ session: harness.session }), METHOD_HABITS_TEXT);
   harness.dispose();
   assert.equal(harness.contexts.length, 0);
   assert.equal(harness.handlers.length, 0);
 });
 
-test('method habits are static, non-binding, preset-filtered, and switchable', () => {
-  assert.match(METHOD_HABITS_TEXT, /方法习惯/);
-  assert.match(METHOD_HABITS_TEXT, /不是流程约束/);
-  assert.match(METHOD_HABITS_TEXT, /可自由取舍/);
-  assert.match(METHOD_HABITS_TEXT, /不限制推理路径/);
-  assert.doesNotMatch(METHOD_HABITS_TEXT, /必须|禁止|强制调用|tool_choice/);
-  for (const id of ['dual-implementation-recompute', 'bit-layout-audit', 'unfiltered-enumeration', 'finite-vs-asymptotic', 'scope-implication-audit', 'review-correction-loop']) {
-    assert.ok(METHOD_HABITS_TEXT.includes(id), id);
-  }
-  const standard = makeHarness({ header: { agentPreset: 'standard' } });
-  assert.equal(standard.contexts[1].text({ session: standard.session }), '');
-  standard.dispose();
-  const subagent = makeHarness({ header: { origin: 'subagent' } });
-  assert.equal(subagent.contexts[1].text({ session: subagent.session }), '');
-  subagent.dispose();
-  const included = makeHarness({ header: { origin: 'subagent' }, config: { includeSubagents: true } });
-  assert.equal(included.contexts[1].text({ session: included.session }), METHOD_HABITS_TEXT);
-  included.dispose();
-  const off = makeHarness({ config: { methodHabits: false } });
-  assert.equal(off.contexts.length, 1);
-  assert.equal(off.contexts[0].name, 'weiyang:env');
-  off.dispose();
+test('env context no longer registers an automatic method-habits prompt', () => {
+  const harness = makeHarness();
+  assert.deepEqual(harness.contexts.map((context) => context.name), ['weiyang:env']);
+  assert.equal('methodHabits' in normalizeConfig({}), false);
+  assert.equal('methodHabits' in normalizeConfig({ methodHabits: true }), false);
+  harness.dispose();
 });
 
 test('env context filters preset and subagents unless configured otherwise', () => {
@@ -209,7 +186,6 @@ test('env context config validation is explicit', () => {
     maxChars: 480,
     optionalBudget: 220,
     hardware: true,
-    methodHabits: true,
     sensors: [...SENSOR_IDS],
     workspaceFiles: 2,
     workspaceListThreshold: 5,
@@ -222,7 +198,6 @@ test('env context config validation is explicit', () => {
   assert.throws(() => normalizeConfig({ optionalBudget: -1 }), /optionalBudget/);
   assert.throws(() => normalizeConfig({ workspaceListThreshold: 51 }), /workspaceListThreshold/);
   assert.throws(() => normalizeConfig({ hardware: 'yes' }), /hardware/);
-  assert.throws(() => normalizeConfig({ methodHabits: 'yes' }), /methodHabits/);
 });
 
 test('hardware hint is coarse, cached and privacy-bounded', () => {

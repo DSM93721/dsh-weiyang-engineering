@@ -1,5 +1,13 @@
 # 变更记录
 
+## 0.15.0 — 2026-12-31
+
+- 移除 `weiyang-env-context` 自动注入的 `weiyang:method-habits` 运行时上下文与 `methodHabits` 配置；该 Host 行现在只注册 `weiyang:env` 快照。`lib/env-context.js` 不再导出 `METHOD_HABITS_TEXT`。
+- 新增 `lib/method/habits.js`，把原约 430 字符的静态“方法习惯”摘要 `METHOD_HABITS_TEXT` 移入静态工具 `weiyang_method`：它现在出现在工具描述（`lib/index.js`）与 `map` 输出（`view.habits` / `【静态方法习惯】` 段，`lib/method/engine.js`）；`lib/method/index.js` 导出该常量。文本改为“静态工具提示”，仍明确不是流程约束、可自由取舍、不限制推理路径，不出现强制调用词。
+- 保持不变：26 张方法卡、`audit` 结构字段检查、Host 工具集合、权限/预设/模型路由；`cordis.patch.yml` 仍为六行。`dsh-weiyang` 的 persona、genome 与表观层未改。
+- 测试：工作区 Node v26.15.0 下 `node:test` **167 passed / 0 failed**；三个 registration-smoke 通过；DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **46 passed / 0 failed / 0 skipped**（`env-context-no-method-habits` 替代旧的 method-habits 上下文检查）。0.15.0 尚未做桌面 profile 重载后的在线核对（安装/重载由用户决定）。
+- 文档同步：README、FEATURES、DETAIL、METHODS、TESTING、SKILL、CHANGELOG 与包版本；版本号 0.14.0 → 0.15.0。
+
 ## 0.14.0 — 2026-12-31
 
 - 方法台 `weiyang_method` 新增 6 张**实践来源**方法卡（共 26 张：20 张历史 + 6 张实践）：`dual-implementation-recompute`（双实现复算/对拍）、`bit-layout-audit`（位编码、掩码与边界审计）、`unfiltered-enumeration`（枚举全分布，先全集再极值）、`finite-vs-asymptotic`（有限 w 与渐近分开）、`scope-implication-audit`（候选/家族、充分/必要、猜想/已证）、`review-correction-loop`（逐项 verdict + 反例 + 精确替换 + 台账回写）。来源为本会话 22 轮 P/NP 研究的本地复核记录（`era`/`source` 已标明本地实践），不是历史原典，也未做效果验证。

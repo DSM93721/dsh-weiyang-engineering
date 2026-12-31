@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   AUDIT_FIELDS,
   METHODS,
+  METHOD_HABITS_TEXT,
   METHOD_STAGES,
   executeMethod,
   getMethod,
@@ -28,6 +29,24 @@ test('method catalog is complete, unique, and mapped', () => {
   assert.equal(view.methods.length, 26);
   assert.equal(view.families.length, 7);
   assert.equal(view.auditFields.length, 10);
+  assert.equal(view.habits, METHOD_HABITS_TEXT);
+  assert.match(view.habits, /方法习惯/);
+  assert.match(view.habits, /不是流程约束/);
+  assert.match(view.habits, /可自由取舍/);
+  assert.match(view.habits, /不限制推理路径/);
+  assert.doesNotMatch(view.habits, /必须|禁止|强制调用|tool_choice/);
+  for (const id of [
+    'dual-implementation-recompute',
+    'bit-layout-audit',
+    'unfiltered-enumeration',
+    'finite-vs-asymptotic',
+    'scope-implication-audit',
+    'review-correction-loop',
+  ]) assert.ok(view.habits.includes(id), id);
+  const map = executeMethod({ op: 'map' });
+  assert.equal(map.ok, true);
+  assert.match(map.text, /【静态方法习惯】/);
+  assert.ok(map.text.includes(METHOD_HABITS_TEXT));
 });
 
 test('practice-derived cards are selectable and keep the evidence boundary', () => {

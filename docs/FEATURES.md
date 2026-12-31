@@ -74,17 +74,17 @@
 `op`：`map` / `explain` / `select` / `brief` / `audit`。它是确定性的方法检索与语言脚手架，不调用模型、不联网。
 
 - 方法目录：26 张卡（20 张历史方法卡 + 0.14.0 新增 6 张实践来源卡：`dual-implementation-recompute`、`bit-layout-audit`、`unfiltered-enumeration`、`finite-vs-asymptotic`、`scope-implication-audit`、`review-correction-loop`），按 7 个家族组织（定义与名实、论证与逻辑、怀疑与视角、证据与纲领、条件与辩证、设计/系统、工程失效与安全学习）；每张卡含 `era`、`source`、`station`、`value`、`operation`、`questions`、`moves`、`guard`、`next`、`auditFields`、`automation`。
-- `map`：列出方法卡、家族、阶段和审计字段。
+- `map`：列出方法卡、家族、阶段、审计字段，以及静态“方法习惯”摘要 `habits`（`METHOD_HABITS_TEXT`）。
 - `explain`：`id` 指定方法 ID 或短别名（如 `popper`、`simon`、`kant`、`safety`、`triz`），返回历史站、可迁移价值、操作、问题、动作、守卫、下一步和自动化落点。
 - `select`：按 `situation`（可带 `goal`、`stage`、`limit`）做关键词与阶段评分；`methods` 显式给出时按列表顺序返回，未知 ID 以 `WEIYANG_METHOD_UNKNOWN_ID` 拒绝。阶段为 `frame/probe/design/audit/incident/decide/handoff/learn`。
 - `brief`：生成紧凑语言对象：`headline`、`oneLine`、`primitives`、`questions`、`moves`、`guards`、`auditChecklist`、`nextAction`、`automation`、`note`，以及可直接阅读的 `text`。`limit` 为 1–8（默认 4）；`methods` 最多 8 项。
 - `audit`：输入 `claim`，可选 `scope`、`baseline`、`evidence`、`falsifier`、`alternatives`、`assumptions`、`unknowns`、`stopRule`、`failureModes`、`maintenance`；`methods` 为空时默认使用苏格拉底定义、培根/笛卡尔、皮尔士/波普尔/库恩三张卡。按所选卡的 `auditFields` 并集报告 `requiredFields`、`presentFields`、`missingFields`、`checklist`、`status`（`ready`/`needs-work`）和下一步。
 - `audit` 的 `ready` 只表示结构字段齐全，不判断内容真实、证据充分、概率校准或审阅独立；它不替代 `weiyang_verify`、`weiyang_check` 或实际试验。
-- Node API：`@dsm93721/dsh-weiyang-engineering/method` 导出 `executeMethod`、`methodMapView`、`METHODS`、`getMethod`、`METHOD_INPUT_SCHEMA`。历史路线、20 站价值、6 张实践卡和设计推理见 [METHODS.md](METHODS.md)。完整卡片是外置按需清单；0.14.0 起 `weiyang-env-context` 在 `preset=weiyang` 下额外注册静态运行时上下文 `weiyang:method-habits`（默认 `methodHabits:true`），每会话提供一段非强制“方法习惯”摘要；完整正文仍按需调用 `weiyang_method`。
+- Node API：`@dsm93721/dsh-weiyang-engineering/method` 导出 `executeMethod`、`methodMapView`、`METHODS`、`getMethod`、`METHOD_INPUT_SCHEMA`、`METHOD_HABITS_TEXT`。历史路线、20 站价值、6 张实践卡和设计推理见 [METHODS.md](METHODS.md)。完整卡片是外置按需清单；0.15.0 起“方法习惯”摘要 `METHOD_HABITS_TEXT` 写在 `weiyang_method` 的静态工具描述与 `map` 输出中（非强制），不再由 `weiyang-env-context` 注册为运行时上下文；完整正文仍按需调用 `weiyang_method`。
 
 ### `weiyang-env-context`（0.8.0，自动环境反馈层，不是工具）
 
-工程包新增的 Host 行 `weiyang-env-context` → `./lib/env-context.js`，通过 `ctx.systemPrompt.context()` 注册 `weiyang:env`（`order: 230`、`required: false`、`interpolate: false`），在模型步骤组装前提供一段受限快照。它不注册工具，不需要模型主动调用；默认仅对 `session.header.agentPreset === "weiyang"` 生效，子代理默认排除。0.14.0 起同一行还注册静态 `weiyang:method-habits`（`order:235`，默认 `methodHabits:true`，`false` 则不注册；相同预设/子代理过滤）：每会话输出 `METHOD_HABITS_TEXT` 约 430 字符的“方法习惯”背景摘要（明确非流程约束、可自由取舍、不限制推理路径；只列 6 张实践卡 id 与按需 `weiyang_method` 入口），不调用工具、不新增能力，也不占 `weiyang:env` 的 `maxChars`/`optionalBudget`。
+工程包新增的 Host 行 `weiyang-env-context` → `./lib/env-context.js`，通过 `ctx.systemPrompt.context()` 注册 `weiyang:env`（`order: 230`、`required: false`、`interpolate: false`），在模型步骤组装前提供一段受限快照。它不注册工具，不需要模型主动调用；默认仅对 `session.header.agentPreset === "weiyang"` 生效，子代理默认排除。0.15.0 起该行只注册 `weiyang:env`，不再注册 `weiyang:method-habits`，也没有 `methodHabits` 配置；原约 430 字符的静态“方法习惯”摘要已移入 `weiyang_method` 的静态工具描述与 `map` 输出。
 
 - 联动信息：`preset`、`session.requestContext()` 的 `provider/model`；provider 为 `weiyang` 时追加 `gateway=weiyang`。输出采用面向模型的 `key=value` 语法（`[ENV]`、`turn=`、`ctx=`、`usage=` 等），不使用说明文或中文标签。
 - 硬件容量提示（0.13.0）：基础层第二行追加 `hw=cpu<N>t/ram<X>G`，即逻辑线程数与总内存（GiB，0.1 精度）。模块加载时由 Node `os.availableParallelism()`（回退 `os.cpus().length`）与 `os.totalmem()` 读取一次并缓存，每次组装只做字符串拼接；不 spawn 子进程、不调用 WMI/PowerShell、不做基准测试、不写盘。隐私边界：不读取或注入 CPU 型号、主机名、系统版本、负载、空闲内存、GPU 或任何序列号；`hardware`（默认 `true`）设为 `false` 或读取失败时省略 `hw=`。它只是容量代理，不是性能基准。
@@ -96,7 +96,7 @@
 - 可配置：`enabled`（默认 `true`）、`presets`（默认 `["weiyang"]`；可设 `["*"]`）、`includeSubagents`（默认 `false`）、`pressureBand`（1–100）、`usageBand`（正整数）、`maxChars`（200–4000，默认 480）、`optionalBudget`（0–2000，默认 220）、`hardware`（布尔，默认 `true`）、`sensors`（`goal`/`plan`/`jobs`/`team`/`subagents`/`workspace`/`feedback`，默认全开；`[]` 关闭扩展层）、`workspaceFiles`（0–5，默认 2）、`workspaceListThreshold`（0–50，默认 5）。
 - 效用/成本护栏：可选信号按效用优先级（`fb` > `plan` > `jobs` > `goal` > `ws` > `team` > `sub`）逐个加入，同时受独立 `optionalBudget` 与整体 `maxChars` 约束；预算不足时高价值信号优先保留，并始终保留基础层与 `note` 边界。当前示例基础层约 200 字符（无传感器/反馈时，含 `hw=`）。内容不变时 runtime-context 不重复写入；新增传感器/事件只触发一次快照更新，不额外调用模型或工具。
 - 语义边界：这是宿主注入的上下文快照，不是模型自省，不读取隐藏推理、logits 或未写入上下文的草稿；数值是估算/上次 provider 报告，不是账单，模型切换或压缩后可能短暂混合。它不唤醒空闲代理；主动唤醒需要另加 `followup`/watcher。内容不变时 DSH 的 runtime-context 机制不会重复写入。
-- Node API：`@dsm93721/dsh-weiyang-engineering/env-context` 导出 `apply`、`buildEnvSnapshot`、`normalizeConfig`、`createFeedbackState`、`reduceSessionEvent`、`SENSOR_IDS`、`METHOD_HABITS_TEXT`、`name`、`inject`。
+- Node API：`@dsm93721/dsh-weiyang-engineering/env-context` 导出 `apply`、`buildEnvSnapshot`、`normalizeConfig`、`createFeedbackState`、`reduceSessionEvent`、`SENSOR_IDS`、`name`、`inject`。
 
 ### `weiyang-immune` / `weiyang_scar`（0.10.0，会话级免疫疤痕反射）
 
@@ -162,7 +162,7 @@ Node API `@dsm93721/dsh-weiyang-engineering/metabolism` 是纯函数/内存状�
 - `tool-weiyang` → `./lib/index.js`：注册 `weiyang`、`weiyang_check`、`weiyang_gist`、`weiyang_verify`、`weiyang_method`；
 - `tool-weiyang-taihe` → `./lib/taihe/index.js`：注册 `weiyang_taihe`。
 - `tool-weiyang-pnp` → `./lib/pnp/index.js`：注册 `pnp_lab`、`pnp_lfp`、`pnp_circuit`。
-- `weiyang-env-context` → `./lib/env-context.js`：注册 `weiyang:env` 与静态 `weiyang:method-habits` 运行时上下文；默认仅 `preset=weiyang` 生效，不是工具。
+- `weiyang-env-context` → `./lib/env-context.js`：只注册 `weiyang:env` 运行时上下文；默认仅 `preset=weiyang` 生效，不是工具；不注册方法习惯上下文。
 - `weiyang-metabolism` → `./lib/metabolism-host.js`：注册 `weiyang:metabolism` observe-only 运行时上下文；默认仅 `preset=weiyang` 生效，不是工具，也不注册 `weiyang_metabolism`。
 - `weiyang-immune` → `./lib/immune.js`：注册 `weiyang_scar` 工具与 `tools/result`/`tools/pre-execute` 钩子；默认仅 `preset=weiyang` 生效，疤痕只在会话内存中。
 

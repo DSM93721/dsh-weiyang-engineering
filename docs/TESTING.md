@@ -33,9 +33,9 @@ node test/bundle-check.mjs
 - PNP Circuit：XOR 的公式 5 门 vs DAG 4 门、n=8 ANF、n=1–3 公式分布、permanent/determinant、安全整数溢出拒绝、非法真值表/矩阵；
 - PNP 注册 smoke（3 工具、无工作区只读动作、资源释放）；
 - 工程工具注册 smoke 现在覆盖 5 个工具（含 `weiyang_verify` 的 example/run 与 `weiyang_method` 的 map/brief）；自动环境反馈层、代谢 observe-only 层与免疫层由独立单元测试覆盖；免疫层另注册工具 `weiyang_scar`，代谢行不注册工具。
-- 方法习惯上下文（0.14.0）：默认注册第二个 `weiyang:method-habits`（`order:235`、`required:false`、`interpolate:false`），与 `weiyang:env` 同受预设/子代理过滤；`methodHabits:false` 时不注册第二个上下文；静态文本含 6 张实践卡 id，含“不是流程约束/可自由取舍/不限制推理路径”，且不出现“必须/禁止/强制调用/tool_choice”；`weiyang:env` 的 `maxChars`/`optionalBudget` 行为不变；配置校验拒绝非布尔 `methodHabits`。
+- 方法习惯静态化（0.15.0）：`weiyang-env-context` 只注册 `weiyang:env`，不再注册 `weiyang:method-habits`，`normalizeConfig` 无 `methodHabits` 键；`METHOD_HABITS_TEXT` 从 `lib/method` 导出，并出现在 `weiyang_method` 的静态工具描述、`map` 的 `view.habits` 与 `【静态方法习惯】` 段；文本含 6 张实践卡 id，含“不是流程约束/可自由取舍/不限制推理路径”，且不出现“必须/禁止/强制调用/tool_choice”；`weiyang:env` 的 `maxChars`/`optionalBudget` 行为不变。
 
-当前结果：工作区 Node v26.15.0 下 `node:test` **167 passed / 0 failed**（`--test-concurrency=4`；0.14.0 全量通过）。三个 registration-smoke 通过（工程 5 工具、太和 1 工具 20 ops、PNP 3 工具）；在 DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **46 passed / 0 failed / 0 skipped**（补丁为六行，无 agent 预设行；新增 `env-context-method-habits`）。0.11.0 首轮曾出现 1 次既有跨进程锁测试偶发失败，后续重跑通过、锁实现未改；见下文“未测”。
+当前结果：工作区 Node v26.15.0 下 `node:test` **167 passed / 0 failed**（`--test-concurrency=4`；0.15.0 全量通过）。三个 registration-smoke 通过（工程 5 工具、太和 1 工具 20 ops、PNP 3 工具）；在 DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **46 passed / 0 failed / 0 skipped**（补丁为六行，无 agent 预设行；`env-context-no-method-habits` 检查通过）。0.11.0 首轮曾出现 1 次既有跨进程锁测试偶发失败，后续重跑通过、锁实现未改；见下文“未测”。
 
 迁移后的在线只读与计算核对记录见 [examples/live-0.3.0-verification.json](examples/live-0.3.0-verification.json)；该记录是本地自报快照，不替代上表测试，也不构成 P vs NP 结论。
 
@@ -57,7 +57,7 @@ node test/bundle-check.mjs
 
 0.13.0 的在线 `hw=` 核对记录见 [examples/live-0.13.0-verification.json](examples/live-0.13.0-verification.json)：`plugin_manager set_bundle`（`changed:false`，`application:"applied"`）触发 HMR 后，当前 `preset=weiyang` 会话下一步的 `[ENV]` 第二行由 `turn=17 ctx=10-20% window=1M usage=in59M/out530k` 变为追加 `hw=cpu8t/ram7.8G`；其余行不变。`formatHardware`/`detectHardware`、格式、隐私边界（无 CPU 型号/主机名/负载）与 `hardware:false` 由单测覆盖（`test/env-context.test.mjs` 14 项）。该记录是本地自报，不是独立验证或性能基准。
 
-0.14.0 尚未做桌面 profile 重载后的在线核对（安装/重载由用户决定）；当前证据仅为 `node:test` 167 项、三个 registration-smoke 与 Electron Node 下 `bundle-check.mjs` 46 项。静态方法习惯上下文由单元测试与 bundle 配置检查覆盖；尚未在线观察 `weiyang:method-habits` 块是否如预期出现、是否影响模型行为或 token 开销。
+0.15.0 尚未做桌面 profile 重载后的在线核对（安装/重载由用户决定）；当前证据仅为 `node:test` 167 项、三个 registration-smoke 与 Electron Node 下 `bundle-check.mjs` 46 项。自动 `weiyang:method-habits` 上下文已移除，由“只注册 `weiyang:env`”的单元测试与补丁配置检查覆盖；静态摘要出现在 `weiyang_method` 工具描述与 `map` 输出由单测覆盖。尚未在线核对重载后工具描述是否更新、`map` 是否包含摘要，或模型是否注意/使用静态工具描述。
 
 ## 未测
 
@@ -67,7 +67,7 @@ node test/bundle-check.mjs
 - `weiyang-immune` 已在桌面 profile 重载后以当前模型的重复缺失文件读取验证最窄链路（两次失败→第三次宿主拒绝→status→forgive），但未度量误拦率、重复失败下降、用户豁免成本或对任务完成质量的影响；未在线验证成功清除、PTC 嵌套调用、远程执行主机或跨进程/重启（成功清除等由单测覆盖）；它按完全相同的参数键生效，同一错误但参数稍有变化不会命中；
 - 未验证 `weiyang_check` 的输入事实、来源真实性或模型输出质量；
 - 未验证 `weiyang_method` 的历史条目原典准确性、学术争议、关键词匹配的语义召回率或方法建议的实际决策效果；`audit` 只检查结构字段是否写出；6 张实践卡来自本地 22 轮研究/复核记录的自报经验，未做对照效果验证；方法卡是外置按需清单，是否/多大程度影响模型默认行为未测；
-- `weiyang-env-context` 在单元测试（假 `systemPrompt`/`tokenMeter`/`sessionProjections`/事件/状态服务）与桌面 profile 在线注入中核对，并在线上触发了 tool-error、jobs 与 workspace 传感器；goal/plan/team/subagents 的在线真实服务尚未逐项演练。未做长会话的频率/体量测量、子代理与多预设在线对照，也未验证新格式对模型后续行为或任务效果的影响；0.14.0 的静态方法习惯上下文只在假 `systemPrompt` 单测与 bundle-check 中核对，未在线验证其出现、模型遵从/忽略程度、token 开销或对研究质量的影响，也不把“每会话可见”当作“已内化为默认知识”；`tokenMeter` 数字的准确性和切换模型时的短暂混合不在本包控制内；工具软失败文本（未标记 `isError`）不会进入反馈计数；
+- `weiyang-env-context` 在单元测试（假 `systemPrompt`/`tokenMeter`/`sessionProjections`/事件/状态服务）与桌面 profile 在线注入中核对，并在线上触发了 tool-error、jobs 与 workspace 传感器；goal/plan/team/subagents 的在线真实服务尚未逐项演练。未做长会话的频率/体量测量、子代理与多预设在线对照，也未验证新格式对模型后续行为或任务效果的影响；0.15.0 的静态方法习惯摘要位于 `weiyang_method` 工具描述与 `map` 输出（不再自动注入），未在线验证重载后的描述可见性、模型注意/调用频率、token 开销或对研究质量的影响，也不把静态可见当作“已内化为默认知识”；`tokenMeter` 数字的准确性和切换模型时的短暂混合不在本包控制内；工具软失败文本（未标记 `isError`）不会进入反馈计数；
 - `weiyang_verify` 的 `reviews` 是自报标签，未做签名/身份/独立性验证；命令只验证退出码和输出断言，不限制命令读写范围；未对所有平台上的进程树超时终止做独立实测；`stdoutSha256` 只固定输出字节，不证明脚本逻辑或数值为真；
 - `pnp_lab` 的 `proved` 闸门只约束记账形式（`review.status=passed` 或 `userApproved` 自报标记），不验证复核者独立性、复核质量、证据充分性或结论为真；`parts`/`review`/`scripts` 都是调用者自报数据；
 - 未验证与未央演化插件同时安装后的全部运行时交互；只验证了 manifest/patch 行与工具名不重合、工程包不注册预设；

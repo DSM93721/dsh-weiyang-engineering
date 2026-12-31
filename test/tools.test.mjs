@@ -32,6 +32,12 @@ test('registration exposes Weiyang tools without global guidance', () => {
     assert.equal(typeof tool.execute, 'function');
     assert.equal(typeof tool.output.render, 'function');
   }
+  const methodTool = harness.registered.find((tool) => tool.name === 'weiyang_method');
+  assert.match(methodTool.description, /静态工具提示/);
+  assert.match(methodTool.description, /不是流程约束/);
+  for (const id of ['dual-implementation-recompute', 'bit-layout-audit', 'unfiltered-enumeration', 'finite-vs-asymptotic', 'scope-implication-audit', 'review-correction-loop']) {
+    assert.ok(methodTool.description.includes(id), id);
+  }
   assert.equal(harness.sections.length, 0);
   harness.dispose();
   assert.equal(harness.registered.length, 0);
@@ -185,6 +191,8 @@ test('weiyang_method exposes history cards, compressed briefs, and structural au
   const map = await harness.call('weiyang_method', { op: 'map' }, {});
   assert.equal(map.ok, true);
   assert.equal(map.view.methods.length, 26);
+  assert.match(map.text, /【静态方法习惯】/);
+  assert.equal(map.view.habits, map.view.habits.trim());
   const brief = await harness.call('weiyang_method', {
     op: 'brief',
     situation: '实验出现异常，需要提出假说和可证伪预测',

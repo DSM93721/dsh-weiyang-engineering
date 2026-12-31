@@ -3,9 +3,9 @@
 > **DeepSeek Harness 的工程工具插件，带事件驱动自动环境反馈、observe-only 代谢估计与会话级免疫疤痕反射。**  
 > 面向技术、工程、计算、电脑操作与搜索：提供确定性计算/核验、可执行验证计划、历史方法卡与紧凑方法语言、工作区台账、太和兼容的领域记录、有据抽取压缩，以及迁入的 P/NP 实验台。注册 Host 级工具，并在 `preset=weiyang` 时自动注入受限的环境快照、状态/事件反馈与 observe-only 代谢区间；同一失败调用重复出现时，由宿主侧反射层阻断下一次完全相同的调用。不注册、也不修改任何 agent 预设，模式菜单不会多出新的预设。
 
-版本：**0.14.0**（MIT）。面向 DeepSeek Harness（DSH）**0.4.0-rc.2**。运行时零第三方依赖。
+版本：**0.15.0**（MIT）。面向 DeepSeek Harness（DSH）**0.4.0-rc.2**。运行时零第三方依赖。
 
-0.14.0 把 22 轮 P/NP 复核经验固化进工具：`weiyang_method` 新增 6 张实践来源方法卡（共 26 张：20 张历史 + 6 张实践）；`pnp_lab` 为 claim 增加结构化 `parts`/`review`/`scripts` 与 `claim_review` 动作，并加闸门——`status=proved`（claim 或任一 part）需要 `review.status=passed` 或 `userApproved:true`；`weiyang_verify` 的 command 检查返回全量 stdout 的 `stdoutSha256`/`stdoutBytes`（不受 16 KiB 截断影响），并新增 `variant:"numeric-repro"` 复跑对账示例。补丁仍为六行，无 agent 预设行。
+0.15.0 移除 `weiyang-env-context` 自动注入的 `weiyang:method-habits` 运行时上下文：现在该行只注册 `weiyang:env` 快照。原“方法习惯”摘要 `METHOD_HABITS_TEXT` 移入静态工具 `weiyang_method` 的工具描述与 `map` 输出，不再由宿主自动注入。0.14.0 的 6 张实践来源方法卡、`pnp_lab` 复核闸门与 numeric-repro 保留。补丁仍为六行，无 agent 预设行。
 
 这是两个独立插件中的**工程工具插件**。另一个是 `@dsm93721/dsh-weiyang`（未央元神：自进化插件工坊、`weiyang_evolve`、模型网关与独立的 `weiyang` 预设）。两个包可以同时安装：Host 行 id 与工具名不重合；本包插入三个工具行、一个自动环境上下文行、一个 observe-only 代谢上下文行和一个免疫反射行，不注册预设，也不设置默认预设/模型。
 
@@ -26,7 +26,7 @@ plugin_manager{action:"install_bundle", target:"<absolute path>/dsh-weiyang-engi
 | Host 行 `tool-weiyang` | 注册 `weiyang`、`weiyang_check`、`weiyang_gist`、`weiyang_verify`、`weiyang_method` |
 | Host 行 `tool-weiyang-taihe` | 注册 `weiyang_taihe` |
 | Host 行 `tool-weiyang-pnp` | 注册 `pnp_lab`、`pnp_lfp`、`pnp_circuit` |
-| Host 行 `weiyang-env-context` | 自动环境反馈：按 `preset=weiyang` 注入受限的模型路由、轮次、上下文压力、累计用量，以及按需出现的目标/计划/后台任务/团队/子代理/工作区/工具反馈；不是工具，不唤醒空闲代理 |
+| Host 行 `weiyang-env-context` | 自动环境反馈：只注册 `weiyang:env`，按 `preset=weiyang` 注入受限的模型路由、轮次、上下文压力、累计用量，以及按需出现的目标/计划/后台任务/团队/子代理/工作区/工具反馈；不是工具，不唤醒空闲代理，不注入方法习惯 |
 | Host 行 `weiyang-metabolism` | 0.12.0：observe-only 在线代谢上下文；按 `provider/model/preset/window` 分组，用 `tokenMeter` 压力、`tokenUsage` 增量及可选的团队/任务/错误特征在线估计；注入 `floor`/`budget`/`zone` 的 `[META]` 行。只观察，不阻断、不落盘、不跨重载保存 |
 | Host 行 `weiyang-immune` | 会话级免疫反射：观察最终工具结果，对“同一工具 + 完全相同参数”的重复失败累积打击；达到阈值后，下一次相同调用由 `tools/pre-execute` 阻断一个冷却期；仅内存、无模型/磁盘/网络 |
 | 纯模块 `./metabolism` | 0.11.0：在线贝叶斯代谢估计；按组学习反馈权重，从后验预测与当前余量实时计算 floor/budget；没有固定配额配置；由 `weiyang-metabolism` 调用 |
@@ -126,11 +126,11 @@ weiyang_method{op:"audit", claim:"小样本结果可推广到所有输入", meth
 
 `brief` 返回一句话、方法原语、先问、动作、守卫、下一步和已有工具落点（`weiyang` / `weiyang_verify` / `weiyang_taihe` / `weiyang_check`）。`audit` 只检查所选方法卡要求的结构字段是否写出：`scope`、`baseline`、`evidence`、`falsifier`、`alternatives`、`assumptions`、`unknowns`、`stopRule`、`failureModes`、`maintenance`；`ready` 仅表示结构齐全，不代表主张为真。选择器是确定性的关键词/阶段匹配，`methods` 可显式覆盖；未知 ID 会被拒绝。
 
-Node API 从 `@dsm93721/dsh-weiyang-engineering/method` 导出 `executeMethod`、`methodMapView`、`METHODS`、`getMethod`；详细历史路线、20 站价值表、6 张实践卡与边界见 [docs/METHODS.md](docs/METHODS.md)。完整方法卡正文仍是外置的按需清单，不是模型权重里的知识；0.14.0 起 `weiyang-env-context` 在 `preset=weiyang` 下额外注册静态运行时上下文 `weiyang:method-habits`（`order:235`，默认 `methodHabits:true`，可关闭），每会话注入一段精简、非强制的“方法习惯”摘要；需要展开某张卡时才调用本工具。`dsh-weiyang` 的 persona、genome 与表观状态未改。
+Node API 从 `@dsm93721/dsh-weiyang-engineering/method` 导出 `executeMethod`、`methodMapView`、`METHODS`、`getMethod`、`METHOD_HABITS_TEXT`；详细历史路线、20 站价值表、6 张实践卡与边界见 [docs/METHODS.md](docs/METHODS.md)。完整方法卡正文仍是外置的按需清单，不是模型权重里的知识；0.15.0 起 `METHOD_HABITS_TEXT` 写在 `weiyang_method` 的静态工具描述与 `map` 输出中（非强制习惯摘要），不再由 `weiyang-env-context` 每会话自动注入；需要展开某张卡时才调用本工具。`dsh-weiyang` 的 persona、genome 与表观状态未改。
 
 ## 自动环境反馈层（0.8.0）
 
-`weiyang-env-context` 是工程包的 Host 行，用来把“未央演化”的预设与“未央识神”的运行时观察接起来：它通过 DSH 的 `ctx.systemPrompt.context()` 注册运行时上下文，不需要模型主动调用工具。默认只对 `preset=weiyang` 生效；若当前路由是 `provider=weiyang`，会追加 `gateway=weiyang`。除动态的 `weiyang:env` 外，0.14.0 起还注册静态 `weiyang:method-habits`（同样按预设/子代理过滤；不占 `weiyang:env` 的 `maxChars`/`optionalBudget`，自身每会话约 430 字符；`methodHabits:false` 可关闭）。0.7.0 加入按需状态/事件反馈；0.8.0 进一步按**效用优先 + 独立可选预算 + 模型可读的 key=value 语法**组织反馈，常驻文本保持短小。组合示例：
+`weiyang-env-context` 是工程包的 Host 行，用来把“未央演化”的预设与“未央识神”的运行时观察接起来：它通过 DSH 的 `ctx.systemPrompt.context()` 注册运行时上下文，不需要模型主动调用工具。默认只对 `preset=weiyang` 生效；若当前路由是 `provider=weiyang`，会追加 `gateway=weiyang`。0.15.0 起它只注册动态 `weiyang:env`，不再注册 `weiyang:method-habits`；原静态方法习惯摘要已移入 `weiyang_method` 静态工具描述与 `map` 输出（`METHOD_HABITS_TEXT`）。0.7.0 加入按需状态/事件反馈；0.8.0 进一步按**效用优先 + 独立可选预算 + 模型可读的 key=value 语法**组织反馈，常驻文本保持短小。组合示例：
 
 ```text
 [ENV] preset=weiyang route=deepseek-official/deepseek-flash
@@ -232,7 +232,7 @@ plugin_manager{action:"set_bundle", target:"@dsm93721/dsh-weiyang-engineering", 
 
 ## 测试与文档
 
-当前结果：工作区 Node v26.15.0 下 `node:test` **166 passed / 0 failed**（测试命令以 `--test-concurrency=4` 限制文件并发；0.14.0 全量通过）；三个 registration-smoke 通过；在 DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **45 passed / 0 failed / 0 skipped**（补丁为六行，无 agent 预设行）。0.11.0 首轮曾出现 1 项既有跨进程锁偶发失败，后续重跑通过，锁实现未改；0.14.0 尚未做在线重载核对（安装/重载由用户决定）；详见 [docs/TESTING.md](docs/TESTING.md)。
+当前结果：工作区 Node v26.15.0 下 `node:test` **167 passed / 0 failed**（测试命令以 `--test-concurrency=4` 限制文件并发；0.15.0 全量通过）；三个 registration-smoke 通过；在 DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **46 passed / 0 failed / 0 skipped**（补丁为六行，无 agent 预设行）。0.15.0 尚未做在线重载核对（安装/重载由用户决定）；详见 [docs/TESTING.md](docs/TESTING.md)。
 
 0.10.0 的窄在线核对见 [docs/examples/live-0.10.0-verification.json](docs/examples/live-0.10.0-verification.json)：HMR 重载后 `weiyang_scar` 已加载；同一缺失文件 `read` 两次后第三次被宿主拒绝，`status` 显示疤痕、`forgive` 按 id 清除。该记录是本地自报，不替代单元测试，也不证明误拦率或任务效果。
 
