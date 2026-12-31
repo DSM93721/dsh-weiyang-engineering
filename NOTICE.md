@@ -14,3 +14,19 @@ The original Taihe LICENSE is the MIT License with the same copyright holder as 
 ## Vendored verifier kernels
 
 `lib/taihe/verify/vendor/` contains MIT-licensed verifier kernels from `@dsm93721/dsh-superop` 0.24.0; see `lib/taihe/verify/NOTICE.md` and `lib/taihe/verify/vendor/LICENSE-superop.txt` for the upstream notice and license. The `inference:check` operation and all compatibility adaptations are original to the Taihe/Weiyang lineage.
+
+## P/NP experiment laboratories
+
+`lib/pnp/lab.js`, `lib/pnp/lfp.js`, and `lib/pnp/circuit.js` are adapted from the workspace-local experimental plugins `pnp-lab`, `pnp-lfp-lab`, and `pnp-circuit-lab` (previously marked `UNLICENSED` as private prototypes). The workspace owner requested their integration into this MIT-licensed engineering package; the integrated code and its compatibility/security adaptations are distributed under this package's MIT license. The original standalone directories remain in the workspace as historical source and are not required at runtime.
+
+## Verification runner
+
+`lib/verify/**` and `bin/weiyang-verify.js` are original to this package. They compose the existing deterministic check kernels and P/NP labs into declarative verification plans; they add no third-party runtime dependency.
+
+## Method desk
+
+`lib/method/**` and `docs/METHODS.md` are original to this package. They synthesize historical philosophical and engineering methods into curated method cards and deterministic selection/scaffolding. Historical claims are broad summaries, not critical editions; the method cards are design inferences, not historical adjudications. No third-party text is vendored there.
+
+## Automatic environment context
+
+`lib/env-context.js` and `test/env-context.test.mjs` are original to this package. They use DSH's public `systemPrompt.context()` registration and optional `tokenMeter`/`sessionProjections` services; no third-party code or credential storage is added.

@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.tgz
+.dsh/
+.pnp-lab/
+.weiyang/
+evolved/
+.env
+.env.*
+*.pem
+*.key
+.ptc-repl-*.js

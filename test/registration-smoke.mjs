@@ -19,7 +19,7 @@ const ctx = {
 const dispose = apply(ctx, {});
 assert.equal(name, 'tool-weiyang');
 assert.deepEqual([...inject].sort(), ['tools', 'workingDirectory']);
-assert.deepEqual(registered.map((entry) => entry.name).sort(), ['weiyang', 'weiyang_check', 'weiyang_gist']);
+assert.deepEqual(registered.map((entry) => entry.name).sort(), ['weiyang', 'weiyang_check', 'weiyang_gist', 'weiyang_method', 'weiyang_verify']);
 for (const definition of registered) {
   assert.equal(definition.host, 'bound');
   assert.equal(definition.parameters.type, 'object');
@@ -49,10 +49,24 @@ const inherited = await registered.find((entry) => entry.name === 'weiyang_check
 }, {});
 assert.equal(inherited.ok, true);
 assert.equal(inherited.v.value, '4');
+const verify = registered.find((entry) => entry.name === 'weiyang_verify');
+const verifyExample = await verify.execute({ op: 'example' }, {});
+assert.equal(verifyExample.ok, true);
+const verifyRun = await verify.execute({ op: 'run', plan: verifyExample.plan }, {});
+assert.equal(verifyRun.ok, true);
+assert.equal(verifyRun.status, 'passed');
+assert.equal(verifyRun.report.summary.checks.passed, 4);
+const method = registered.find((entry) => entry.name === 'weiyang_method');
+const methodMap = await method.execute({ op: 'map' }, {});
+assert.equal(methodMap.ok, true);
+assert.match(methodMap.text, /工程哲学方法台/);
+const methodBrief = await method.execute({ op: 'brief', situation: '需要设计一个可证伪的小实验', stage: 'probe' }, {});
+assert.equal(methodBrief.ok, true);
+assert.match(methodBrief.text, /方法原语/);
 const noSession = await registered.find((entry) => entry.name === 'weiyang').execute({ op: 'status', args: {} }, {});
 assert.equal(noSession.ok, false);
 assert.equal(noSession.error, 'WEIYANG_NO_WORKSPACE');
 dispose();
 assert.equal(registered.length, 0);
 dispose();
-console.log('registration-smoke PASS: 3 tools, map/check/no-workspace behavior, clean disposal');
+console.log('registration-smoke PASS: 5 tools, map/check/verify/method behavior, clean disposal');

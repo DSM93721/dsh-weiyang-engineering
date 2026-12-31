@@ -23,7 +23,7 @@ function probeArgs(campaignId, hypothesisId, overrides = {}) {
 
 test('registration exposes Weiyang tools without global guidance', () => {
   const harness = makeHarness();
-  assert.deepEqual(harness.registered.map((item) => item.name).sort(), ['weiyang', 'weiyang_check', 'weiyang_gist']);
+  assert.deepEqual(harness.registered.map((item) => item.name).sort(), ['weiyang', 'weiyang_check', 'weiyang_gist', 'weiyang_method', 'weiyang_verify']);
   for (const tool of harness.registered) {
     assert.equal(tool.host, 'bound');
     assert.equal(tool.parameters.type, 'object');
@@ -59,6 +59,145 @@ test('map and check work without a workspace or session', async () => {
   const phantom = await harness.call('weiyang', { op: 'status', args: { campaignId: '__proto__' } }, execFor(workspace()));
   assert.equal(phantom.ok, false);
   assert.equal(phantom.error, 'WEIYANG_NOT_FOUND');
+});
+
+test('weiyang_verify exposes map/example, executes inline and file plans, and confines planPath', async () => {
+  const harness = makeHarness();
+  const ws = workspace();
+  const example = await harness.call('weiyang_verify', { op: 'example' }, {});
+  assert.equal(example.ok, true);
+  assert.equal(example.plan.version, 1);
+  const map = await harness.call('weiyang_verify', { op: 'map' }, {});
+  assert.equal(map.ok, true);
+  assert.match(map.text, /weiyang_verify/);
+  const inline = await harness.call('weiyang_verify', { op: 'run', plan: example.plan }, execFor(ws));
+  assert.equal(inline.ok, true);
+  assert.equal(inline.status, 'passed');
+  writeFileSync(join(ws, 'plan.json'), JSON.stringify(example.plan), 'utf8');
+  const fromFile = await harness.call('weiyang_verify', { op: 'run', planPath: 'plan.json' }, execFor(ws));
+  assert.equal(fromFile.ok, true);
+  assert.equal(fromFile.report.planHash, inline.report.planHash);
+  const escaped = await harness.call('weiyang_verify', { op: 'run', planPath: '../outside.json' }, execFor(ws));
+  assert.equal(escaped.ok, false);
+  assert.equal(escaped.error, 'WEIYANG_VERIFY_UNSAFE_PATH');
+  const invalid = await harness.call('weiyang_verify', { op: 'validate', plan: { ...example.plan, version: 2 } }, {});
+  assert.equal(invalid.ok, false);
+  assert.ok(Array.isArray(invalid.errors));
+  harness.dispose();
+});
+
+test('weiyang_verify discovers project checks and gates them behind allowCommands', async () => {
+  const harness = makeHarness();
+  const ws = workspace();
+  writeFileSync(join(ws, 'package.json'), JSON.stringify({
+    scripts: {
+      test: 'node -e "require(\'node:fs\').writeFileSync(\'ran.txt\', \'1\')"',
+      lint: 'node -e "console.log(\'lint ok\')"',
+      build: 'node -e "console.log(\'build ok\')"',
+      'weird;name': 'node -e "process.exit(1)"',
+    },
+  }), 'utf8');
+  const discovered = await harness.call('weiyang_verify', { op: 'discover' }, execFor(ws));
+  assert.equal(discovered.ok, true);
+  assert.equal(discovered.status, 'discovered');
+  assert.equal(discovered.discovery.project, 'node');
+  assert.equal(discovered.discovery.packageManager, 'npm');
+  assert.deepEqual(discovered.discovery.checks.map((item) => item.id), ['test', 'lint', 'build']);
+  assert.deepEqual(discovered.discovery.suggested, ['test']);
+  assert.match(discovered.text, /project=node pm=npm/);
+  assert.equal(existsSync(join(ws, 'ran.txt')), false);
+
+  const refused = await harness.call('weiyang_verify', { op: 'gate', checks: ['test'] }, execFor(ws));
+  assert.equal(refused.status, 'blocked');
+  assert.equal(refused.error, 'WEIYANG_GATE_BLOCKED');
+  assert.equal(existsSync(join(ws, 'ran.txt')), false);
+
+  const passed = await harness.call('weiyang_verify', {
+    op: 'gate', checks: ['test'], allowCommands: true,
+  }, execFor(ws));
+  assert.equal(passed.status, 'passed');
+  assert.equal(passed.ok, true);
+  assert.equal(passed.passed, 1);
+  assert.equal(passed.total, 1);
+  assert.equal(passed.results[0].command, 'npm run test --silent');
+  assert.equal(existsSync(join(ws, 'ran.txt')), true);
+  assert.match(passed.text, /gate=passed ok=1\/1/);
+
+  const failed = await harness.call('weiyang_verify', {
+    op: 'gate',
+    allowCommands: true,
+    commands: ['node -e "console.error(\'boom\'); process.exit(3)"'],
+  }, execFor(ws));
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.ok, false);
+  assert.equal(failed.results[0].exitCode, 3);
+  assert.match(failed.results[0].tail, /boom/);
+  assert.match(failed.text, /gate=failed/);
+  assert.match(failed.text, /tail="/);
+
+  const unknown = await harness.call('weiyang_verify', {
+    op: 'gate', checks: ['nope'], allowCommands: true,
+  }, execFor(ws));
+  assert.equal(unknown.status, 'blocked');
+  assert.equal(unknown.error, 'WEIYANG_GATE_UNKNOWN_CHECK');
+  harness.dispose();
+});
+
+test('weiyang_verify project discovery covers common non-Node toolchains', async () => {
+  const harness = makeHarness();
+  const goWs = workspace();
+  writeFileSync(join(goWs, 'go.mod'), 'module example.invalid/demo\n\ngo 1.22\n', 'utf8');
+  const go = await harness.call('weiyang_verify', { op: 'discover' }, execFor(goWs));
+  assert.equal(go.discovery.project, 'go');
+  assert.equal(go.discovery.checks[0].command, 'go test ./...');
+  const pyWs = workspace();
+  writeFileSync(join(pyWs, 'pytest.ini'), '[pytest]\n', 'utf8');
+  const py = await harness.call('weiyang_verify', { op: 'discover' }, execFor(pyWs));
+  assert.equal(py.discovery.project, 'python');
+  assert.equal(py.discovery.checks[0].command, 'python -m pytest -q');
+  harness.dispose();
+});
+
+test('weiyang_verify project gate blocks unknown projects and unsafe cwd', async () => {
+  const harness = makeHarness();
+  const ws = workspace();
+  const empty = await harness.call('weiyang_verify', { op: 'gate', allowCommands: true }, execFor(ws));
+  assert.equal(empty.status, 'blocked');
+  assert.equal(empty.error, 'WEIYANG_GATE_NO_CHECKS');
+  const escaped = await harness.call('weiyang_verify', { op: 'discover', cwd: '..' }, execFor(ws));
+  assert.equal(escaped.ok, false);
+  assert.equal(escaped.error, 'WEIYANG_VERIFY_UNSAFE_PATH');
+  const wrongField = await harness.call('weiyang_verify', {
+    op: 'run', commands: ['node -e "process.exit(0)"'], allowCommands: true,
+  }, execFor(ws));
+  assert.equal(wrongField.ok, false);
+  assert.match(wrongField.text, /仅用于 gate/);
+  harness.dispose();
+});
+
+test('weiyang_method exposes history cards, compressed briefs, and structural audit', async () => {
+  const harness = makeHarness();
+  const map = await harness.call('weiyang_method', { op: 'map' }, {});
+  assert.equal(map.ok, true);
+  assert.equal(map.view.methods.length, 20);
+  const brief = await harness.call('weiyang_method', {
+    op: 'brief',
+    situation: '实验出现异常，需要提出假说和可证伪预测',
+    stage: 'probe',
+  }, {});
+  assert.equal(brief.ok, true);
+  assert.match(brief.text, /【一句话】/);
+  assert.ok(brief.brief.selection.some((item) => item.id === 'peirce-popper-kuhn'));
+  const audit = await harness.call('weiyang_method', {
+    op: 'audit',
+    claim: '小样本结果可以推广到所有输入',
+    methods: ['peirce-popper-kuhn'],
+    baseline: '已有反例',
+  }, {});
+  assert.equal(audit.ok, true);
+  assert.equal(audit.audit.status, 'needs-work');
+  assert.ok(audit.audit.missingFields.includes('falsifier'));
+  harness.dispose();
 });
 
 test('workspace ledger is shared across sessions, isolated across workspaces, and readable without creating files', async () => {

@@ -114,7 +114,7 @@ async function call(harness, tool, args, exec) {
 
 test('registration exposes combined engineering tools with compact schemas and safe concurrency flags', () => {
   const harness = makeHarness();
-  assert.deepEqual(harness.registered.map((definition) => definition.name).sort(), ['weiyang', 'weiyang_check', 'weiyang_gist', 'weiyang_taihe']);
+  assert.deepEqual(harness.registered.map((definition) => definition.name).sort(), ['weiyang', 'weiyang_check', 'weiyang_gist', 'weiyang_method', 'weiyang_taihe', 'weiyang_verify']);
   assert.equal(harness.sections.length, 0);
   for (const definition of harness.registered) {
     assert.equal(definition.host, 'bound');
@@ -136,6 +136,10 @@ test('registration exposes combined engineering tools with compact schemas and s
   assert.equal(taihe.isConcurrencySafe({ op: 'path.observe' }), false);
   assert.equal(harness.tool('weiyang_check').isConcurrencySafe({}), true);
   assert.equal(harness.tool('weiyang_gist').isConcurrencySafe({ text: 'x', question: 'x' }), true);
+  assert.equal(harness.tool('weiyang_verify').isConcurrencySafe({ op: 'map' }), true);
+  assert.equal(harness.tool('weiyang_verify').isConcurrencySafe({ op: 'run' }), true);
+  assert.equal(harness.tool('weiyang_verify').isConcurrencySafe({ op: 'run', allowCommands: true }), false);
+  assert.equal(harness.tool('weiyang_method').isConcurrencySafe({ op: 'brief', situation: 'x' }), true);
   const schemaChars = JSON.stringify(taihe.parameters).length + taihe.description.length;
   assert.ok(schemaChars < 3000, `outer weiyang_taihe schema+description should stay compact, got ${schemaChars}`);
   harness.dispose();

@@ -1,0 +1,31 @@
+{
+  "observedAt": "2026-12-31T06:26:13Z",
+  "profile": "desktop",
+  "bundle": "@dsm93721/dsh-weiyang-engineering",
+  "version": "0.4.0",
+  "tool": "weiyang_verify",
+  "active": true,
+  "liveChecks": {
+    "examplePlanFile": {
+      "planHash": "d9e88b0b77210f94df863620149cf8fd5bf387750562928c02aae92ed0e7f033",
+      "status": "passed",
+      "checksPassed": 4,
+      "criteriaPassed": 4,
+      "evidencePassed": 1,
+      "reviewsPassed": 1
+    },
+    "commandPlanWithoutAllow": {
+      "planHash": "27112bfede445a9d0549e5315b30643981decc37156d6ea65e323d374b920009",
+      "status": "blocked",
+      "checkError": "COMMAND_NOT_ALLOWED"
+    },
+    "commandPlanWithAllow": {
+      "planHash": "27112bfede445a9d0549e5315b30643981decc37156d6ea65e323d374b920009",
+      "status": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 644
+    }
+  },
+  "note": "Live desktop-profile checks after reloading the engineering bundle. passed/blocked are self-reported plan outcomes for these inputs, not independent verification; command checks ran with the current OS user and no sandbox."
+}

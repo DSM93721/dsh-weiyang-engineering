@@ -1,4 +1,4 @@
-// Bundle and preset audit for the engineering plugin. Loader-level checks need
+// Bundle audit for the engineering plugin. Loader-level checks need
 // DSH's Electron Node (ELECTRON_RUN_AS_NODE=1); elsewhere they report SKIP.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,12 +17,25 @@ const anchor = [process.env.DSH_INSTALL_DIR || '', exeAnchor].find((candidate) =
 }) || '';
 
 check('manifest-name', manifest.name === '@dsm93721/dsh-weiyang-engineering', manifest.name);
-check('manifest-version', manifest.version === '0.1.0', manifest.version);
+check('manifest-version', manifest.version === '0.12.0', manifest.version);
 check('manifest-bundle-patch', manifest.dsh?.bundle?.patch === './cordis.patch.yml', manifest.dsh?.bundle?.patch);
 check('manifest-engines-dsh', typeof manifest.engines?.dsh === 'string' && manifest.engines.dsh.includes('0.4.0-rc.2'), manifest.engines?.dsh);
 check('zero-custom-dependencies', !manifest.dependencies && !manifest.optionalDependencies && !manifest.peerDependencies, 'no dependencies/optionalDependencies/peerDependencies');
 check('files-include-skill', manifest.files?.includes('skills') && fs.existsSync(path.join(pkgDir, 'skills', 'weiyang-playbook', 'SKILL.md')), 'skills/weiyang-playbook/SKILL.md');
+check('files-include-pnp', fs.existsSync(path.join(pkgDir, 'lib', 'pnp', 'index.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'pnp', 'lab.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'pnp', 'lfp.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'pnp', 'circuit.js')), 'lib/pnp/*');
+check('files-include-verify', manifest.files?.includes('bin') && manifest.bin?.['weiyang-verify'] === './bin/weiyang-verify.js' && fs.existsSync(path.join(pkgDir, 'lib', 'verify', 'index.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'verify', 'runner.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'verify', 'plan.js')) && fs.existsSync(path.join(pkgDir, 'bin', 'weiyang-verify.js')), 'lib/verify/* + bin/weiyang-verify.js');
+check('files-include-method', fs.existsSync(path.join(pkgDir, 'lib', 'method', 'index.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'method', 'catalog.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'method', 'engine.js')) && fs.existsSync(path.join(pkgDir, 'lib', 'method', 'schema.js')), 'lib/method/*');
+check('files-include-env-context', fs.existsSync(path.join(pkgDir, 'lib', 'env-context.js')), 'lib/env-context.js');
+check('files-include-immune', fs.existsSync(path.join(pkgDir, 'lib', 'immune.js')), 'lib/immune.js');
+check('files-include-metabolism', fs.existsSync(path.join(pkgDir, 'lib', 'metabolism.js')), 'lib/metabolism.js');
+check('files-include-metabolism-host', fs.existsSync(path.join(pkgDir, 'lib', 'metabolism-host.js')), 'lib/metabolism-host.js');
 check('locale-exports', manifest.exports?.['./locale/*.json'] === './locale/*.json' && manifest.exports?.['./icon'] === './icon.svg', 'exports present');
+check('verify-exports', manifest.exports?.['./verify'] === './lib/verify/index.js' && manifest.exports?.['./check'] === './lib/check.js', 'exports verify/check');
+check('method-exports', manifest.exports?.['./method'] === './lib/method/index.js', 'exports method');
+check('env-context-exports', manifest.exports?.['./env-context'] === './lib/env-context.js', 'exports env-context');
+check('immune-exports', manifest.exports?.['./immune'] === './lib/immune.js', 'exports immune');
+check('metabolism-exports', manifest.exports?.['./metabolism'] === './lib/metabolism.js', 'exports metabolism');
+check('metabolism-host-exports', manifest.exports?.['./metabolism-host'] === './lib/metabolism-host.js', 'exports metabolism-host');
 check('detail-meta', (() => {
   try {
     const en = JSON.parse(fs.readFileSync(path.join(pkgDir, 'locale/en.json'), 'utf8'));
@@ -51,6 +64,7 @@ for (const file of sourceFiles) {
 }
 check('runtime-imports-self-contained', badImports.length === 0, badImports.join('; ') || `${sourceFiles.length} runtime files`);
 check('no-evolution-tool-overlap', !sourceFiles.some((file) => /weiyang_evolve|weiyang_models|model-gateway/.test(fs.readFileSync(file, 'utf8'))), 'engineering lib does not register evolution/model-gateway tools');
+check('no-preset-glue-in-lib', !sourceFiles.some((file) => /dsh-agent-preset/.test(fs.readFileSync(file, 'utf8'))), 'engineering lib does not reference agent-preset rows');
 
 if (!anchor) {
   check('loader-anchor', 'skip', 'app.asar is not readable by this Node runtime; use ELECTRON_RUN_AS_NODE=1');
@@ -77,26 +91,22 @@ if (!anchor) {
     if (doc) {
       const inserts = Array.isArray(doc) ? doc.flatMap((entry) => entry?.insert || []) : [];
       const rows = Object.fromEntries(inserts.map((row) => [row.id, row]));
-      check('rows-inserted-exactly-three', inserts.length === 3, inserts.map((row) => row.id).join(', '));
+      const patchText = fs.readFileSync(path.join(pkgDir, 'cordis.patch.yml'), 'utf8');
+      check('rows-inserted-exactly-six', inserts.length === 6, inserts.map((row) => row.id).join(', '));
       check('row-ids-distinct', new Set(inserts.map((row) => row.id)).size === inserts.length, 'unique row ids');
-      check('tool-rows-local', rows['tool-weiyang']?.name === './lib/index.js' && rows['tool-weiyang-taihe']?.name === './lib/taihe/index.js', `${rows['tool-weiyang']?.name} / ${rows['tool-weiyang-taihe']?.name}`);
+      check('host-rows-local', rows['tool-weiyang']?.name === './lib/index.js' && rows['tool-weiyang-taihe']?.name === './lib/taihe/index.js' && rows['tool-weiyang-pnp']?.name === './lib/pnp/index.js' && rows['weiyang-env-context']?.name === './lib/env-context.js' && rows['weiyang-metabolism']?.name === './lib/metabolism-host.js' && rows['weiyang-immune']?.name === './lib/immune.js', `${rows['tool-weiyang']?.name} / ${rows['tool-weiyang-taihe']?.name} / ${rows['tool-weiyang-pnp']?.name} / ${rows['weiyang-env-context']?.name} / ${rows['weiyang-metabolism']?.name} / ${rows['weiyang-immune']?.name}`);
+      check('host-rows-allowlist', Object.keys(rows).every((id) => id === 'tool-weiyang' || id === 'tool-weiyang-taihe' || id === 'tool-weiyang-pnp' || id === 'weiyang-env-context' || id === 'weiyang-metabolism' || id === 'weiyang-immune'), Object.keys(rows).join(', '));
+      check('env-context-preset-link', rows['weiyang-env-context']?.config?.presets?.includes('weiyang') && rows['weiyang-env-context']?.config?.includeSubagents === false, 'preset weiyang, no subagents');
+      check('env-context-sensors', rows['weiyang-env-context']?.config?.sensors?.includes('goal') && rows['weiyang-env-context']?.config?.sensors?.includes('feedback') && rows['weiyang-env-context']?.config?.workspaceFiles === 2, 'goal..feedback sensors, 2 workspace files');
+      check('env-context-budget', rows['weiyang-env-context']?.config?.optionalBudget === 220 && rows['weiyang-env-context']?.config?.maxChars === 480 && rows['weiyang-env-context']?.config?.workspaceListThreshold === 5, 'optionalBudget 220, maxChars 480, threshold 5');
+      check('metabolism-config', rows['weiyang-metabolism']?.config?.enabled === true && rows['weiyang-metabolism']?.config?.presets?.includes('weiyang') && rows['weiyang-metabolism']?.config?.includeSubagents === false && Object.keys(rows['weiyang-metabolism']?.config || {}).sort().join(',') === 'enabled,includeSubagents,presets', 'observe-only row: enabled, presets weiyang, no subagents; no quota keys');
+      check('immune-config', rows['weiyang-immune']?.config?.enabled === true && rows['weiyang-immune']?.config?.mode === 'enforce' && rows['weiyang-immune']?.config?.strikeThreshold === 2 && rows['weiyang-immune']?.config?.presets?.includes('weiyang') && rows['weiyang-immune']?.config?.includeSubagents === false, 'enforce, threshold 2, preset weiyang, no subagents');
+      check('no-agent-preset-row', !inserts.some((row) => row.id.startsWith('preset-') || row.name === '@deepseek-ai/dsh-agent-preset'), 'no agent-preset row inserted');
       check('no-registry-default', !doc.some?.((entry) => entry?.id === 'agent-preset-registry'), 'does not change agent-preset-registry');
       check('no-overlap-rows', !rows['weiyang-model-gateway'] && !rows['preset-weiyang'] && !rows['weiyang-evolve'], 'no self-evolution plugin rows');
-      const cfg = rows['preset-engineering']?.config || {};
-      check('preset-row', rows['preset-engineering']?.name === '@deepseek-ai/dsh-agent-preset', rows['preset-engineering']?.name);
-      check('preset-meta', cfg.id === 'engineering' && cfg.name === '未央·工程' && typeof cfg.description === 'string' && cfg.description.length > 20 && cfg.order === 8, `${cfg.id}/${cfg.name}/order=${cfg.order}`);
-      const plugins = Array.isArray(cfg.plugins) ? cfg.plugins : [];
-      const byId = Object.fromEntries(plugins.map((row) => [row.id, row]));
-      const planning = byId.planning?.config || [];
-      const allRows = [...plugins, ...planning];
-      const allIds = allRows.map((row) => row.id);
-      check('native-engineering-rows', ['tool-bash', 'tool-pwsh', 'tool-fs', 'tool-fs-search', 'tool-web', 'tool-goal', 'tool-schedule', 'tool-skill', 'tool-todo', 'tool-ask-user'].every((id) => Boolean(byId[id])), allIds.join(', '));
-      check('no-evolution-rows-in-preset', !byId['weiyang-model-gateway'] && !byId['weiyang-evolve'] && !byId['tool-weiyang-flow'], 'no overlapping preset rows');
-      check('skill-dir-configured', Array.isArray(byId['skill-filesystem']?.config?.customSkillDirs) || typeof byId['skill-filesystem']?.config?.customSkillDirs === 'object', 'customSkillDirs expression present');
-      const persona = String(byId.persona?.config?.prefix || '');
-      check('persona-engineering-focus', /工程|计算|电脑操作|搜索/.test(persona) && /weiyang_check/.test(persona) && /weiyang_taihe/.test(persona) && /weiyang_gist/.test(persona), `${persona.length} chars`);
-      check('persona-no-removed-method', !/probe:priority|成本最小|速度最快|判别力 ×|速度系数/.test(persona), 'no removed probe ranking language');
-      check('preset-not-default', !doc.some?.((entry) => entry?.id === 'agent-preset-registry'), 'engineering preset is selectable, not default');
+      check('no-standalone-pnp-rows', !rows['pnp-lab'] && !rows['pnp-lfp-lab'] && !rows['pnp-circuit-lab'], 'no standalone PNP plugin rows');
+      check('patch-no-agent-preset', !patchText.includes('@deepseek-ai/dsh-agent-preset') && !/^\s*- id: preset-/m.test(patchText), 'patch declares no preset');
+      check('patch-mentions-pnp-absorption', patchText.includes('tool-weiyang-pnp') && patchText.includes('./lib/pnp/index.js'), 'PNP row declared');
     }
   }
 }

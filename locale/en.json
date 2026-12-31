@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Weiyang Engineering",
-    "description": "Engineering toolkit and selectable engineering agent preset for DeepSeek Harness: deterministic calculation and verification, workspace ledger, Taihe-compatible domain records, extractive gist, and shell, file, search, web, subagent and planning tools. Separate plugin; does not register a default preset or model route.",
+    "title": "Weiyang Shishen",
+    "description": "Engineering toolkit for DeepSeek Harness: deterministic calculation and verification, executable verification plans plus project check discovery and compact PASS/FAIL project gates (weiyang_verify plus Node API/CLI), a history-derived method desk (weiyang_method), a model-readable key=value, utility-ranked and budgeted, event-driven automatic environment-feedback layer for the Weiyang evolution preset (weiyang-env-context: route, pressure, goal/plan/jobs/team/subagent state, workspace changes and tool feedback), a session-local immune scar reflex (weiyang-immune plus weiyang_scar: blocks the next identical tool call after repeated failures with exactly the same arguments), a pure online Bayesian metabolism estimator with dynamically computed intervals and limits (./metabolism) plus an observe-only Host context row (weiyang-metabolism: reads token pressure/usage and session load, injects a compact floor/budget/zone line, never enforces or persists), workspace ledger, Taihe-compatible domain records, extractive gist, P/NP claim-graph, Datalog and circuit laboratories, and the weiyang-playbook skill. Registers Host-level tools plus an automatic context row, an observe-only metabolism-context row and an immune-reflex row; adds no agent preset or mode-menu entry, changes no default preset or model, and registers no model route. Separate from, but linked at runtime to, the Weiyang evolution plugin.",
     "detail": "docs/DETAIL.md"
   }
 }

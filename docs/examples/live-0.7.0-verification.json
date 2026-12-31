@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "live-self-report",
+  "recordedAt": "2026-12-31T14:58:37+08:00",
+  "package": "@dsm93721/dsh-weiyang-engineering",
+  "version": "0.7.0",
+  "dsVersion": "0.4.0-rc.2",
+  "profile": "@deepseek-ai/dsh-profile-desktop",
+  "trigger": {
+    "action": "plugin_manager set_bundle",
+    "target": "@dsm93721/dsh-weiyang-engineering",
+    "sequence": [false, true],
+    "application": "applied",
+    "warnings": []
+  },
+  "observed": {
+    "base": {
+      "channel": "system-reminder runtime-context",
+      "automatic": true,
+      "toolCallRequired": false,
+      "snapshot": [
+        "未央环境快照（宿主注入；非自省）",
+        "联动：preset=weiyang · route=deepseek-official/deepseek-flash · 未央演化×工程",
+        "轮次：turn 8",
+        "上下文：压力 20%–30% 桶（窗口 1M）；累计 输入 71M / 输出 460k（桶 1M/10k）",
+        "说明：tokenMeter 估算/上次报告，非计费；缺项不猜测。"
+      ],
+      "measuredHardcodedFixtureChars": 178
+    },
+    "toolErrorFeedback": {
+      "probe": "read a missing file",
+      "snapshotLine": "反馈：本轮 工具失败1(read)",
+      "automatic": true
+    },
+    "jobsSensor": {
+      "probe": "Start-Sleep -Seconds 120 in a background pwsh job",
+      "snapshotLines": [
+        "态势：jobs=1",
+        "态势：jobs=0+1停"
+      ],
+      "cleanup": "job_kill requested; job list later reported killed"
+    },
+    "softFailureNotCounted": {
+      "probe": "weiyang_check with missing expr returned a normal text result",
+      "observedFeedback": "none for that call",
+      "why": "the tool result was not marked isError/error"
+    }
+  },
+  "coverage": {
+    "live": ["base snapshot", "feedback (DSH tool error)", "jobs state"],
+    "unitOnly": ["goal", "plan", "team", "subagents", "workspace", "turn/end feedback"],
+    "note": "Unit tests use fake services and session events; goal/plan/team/subagents/workspace were not individually exercised against live services in this turn."
+  },
+  "notProven": [
+    "This record is a local self-report, not independent verification or a behavioral benchmark.",
+    "It does not show that a model can observe hidden chain-of-thought, logits, token probabilities, or internal drafts not written to the session.",
+    "Soft failures returned as ordinary tool text are not counted; feedback is limited to DSH-marked tool errors and non-completed turn endings.",
+    "It does not establish long-session injection frequency, token cost, latency, subagent/other-preset behavior, or improved task outcomes.",
+    "Workspace summaries are Host-process-local and may be absent after a restart; goal/plan/team/subagent state is read-only here."
+  ]
+}
