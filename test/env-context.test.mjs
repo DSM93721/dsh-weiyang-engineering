@@ -4,7 +4,10 @@ import {
   apply,
   buildEnvSnapshot,
   createFeedbackState,
+  detectHardware,
+  formatHardware,
   inject,
+  METHOD_HABITS_TEXT,
   name,
   normalizeConfig,
   reduceSessionEvent,
@@ -105,7 +108,7 @@ test('env context registers a non-required runtime context and renders linked sn
   const harness = makeHarness();
   assert.equal(name, 'weiyang-env-context');
   assert.deepEqual([...inject].sort(), ['agents', 'systemPrompt']);
-  assert.equal(harness.contexts.length, 1);
+  assert.equal(harness.contexts.length, 2);
   const definition = harness.contexts[0];
   assert.equal(definition.name, 'weiyang:env');
   assert.equal(definition.order, 230);
@@ -115,13 +118,44 @@ test('env context registers a non-required runtime context and renders linked sn
   assert.match(text, /^\[ENV\] preset=weiyang route=weiyang\/auto gateway=weiyang/m);
   assert.match(text, /turn=7/);
   assert.match(text, /ctx=20-30% window=200k usage=in10k\/out0/);
+  assert.match(text, /hw=cpu\d+t\/ram\d+(\.\d)?G/);
   assert.match(text, /host-injected/);
   assert.match(text, /not billing/);
   assert.doesNotMatch(text, /15000/);
   assert.doesNotMatch(text, /goal=|plan=|jobs=|team=|sub=|ws=|fb=/);
+  const habits = harness.contexts[1];
+  assert.equal(habits.name, 'weiyang:method-habits');
+  assert.equal(habits.order, 235);
+  assert.equal(habits.required, false);
+  assert.equal(habits.interpolate, false);
+  assert.equal(habits.text({ session: harness.session }), METHOD_HABITS_TEXT);
   harness.dispose();
   assert.equal(harness.contexts.length, 0);
   assert.equal(harness.handlers.length, 0);
+});
+
+test('method habits are static, non-binding, preset-filtered, and switchable', () => {
+  assert.match(METHOD_HABITS_TEXT, /方法习惯/);
+  assert.match(METHOD_HABITS_TEXT, /不是流程约束/);
+  assert.match(METHOD_HABITS_TEXT, /可自由取舍/);
+  assert.match(METHOD_HABITS_TEXT, /不限制推理路径/);
+  assert.doesNotMatch(METHOD_HABITS_TEXT, /必须|禁止|强制调用|tool_choice/);
+  for (const id of ['dual-implementation-recompute', 'bit-layout-audit', 'unfiltered-enumeration', 'finite-vs-asymptotic', 'scope-implication-audit', 'review-correction-loop']) {
+    assert.ok(METHOD_HABITS_TEXT.includes(id), id);
+  }
+  const standard = makeHarness({ header: { agentPreset: 'standard' } });
+  assert.equal(standard.contexts[1].text({ session: standard.session }), '');
+  standard.dispose();
+  const subagent = makeHarness({ header: { origin: 'subagent' } });
+  assert.equal(subagent.contexts[1].text({ session: subagent.session }), '');
+  subagent.dispose();
+  const included = makeHarness({ header: { origin: 'subagent' }, config: { includeSubagents: true } });
+  assert.equal(included.contexts[1].text({ session: included.session }), METHOD_HABITS_TEXT);
+  included.dispose();
+  const off = makeHarness({ config: { methodHabits: false } });
+  assert.equal(off.contexts.length, 1);
+  assert.equal(off.contexts[0].name, 'weiyang:env');
+  off.dispose();
 });
 
 test('env context filters preset and subagents unless configured otherwise', () => {
@@ -174,6 +208,8 @@ test('env context config validation is explicit', () => {
     usageBand: 10000,
     maxChars: 480,
     optionalBudget: 220,
+    hardware: true,
+    methodHabits: true,
     sensors: [...SENSOR_IDS],
     workspaceFiles: 2,
     workspaceListThreshold: 5,
@@ -185,6 +221,28 @@ test('env context config validation is explicit', () => {
   assert.throws(() => normalizeConfig({ workspaceFiles: 6 }), /workspaceFiles/);
   assert.throws(() => normalizeConfig({ optionalBudget: -1 }), /optionalBudget/);
   assert.throws(() => normalizeConfig({ workspaceListThreshold: 51 }), /workspaceListThreshold/);
+  assert.throws(() => normalizeConfig({ hardware: 'yes' }), /hardware/);
+  assert.throws(() => normalizeConfig({ methodHabits: 'yes' }), /methodHabits/);
+});
+
+test('hardware hint is coarse, cached and privacy-bounded', () => {
+  assert.equal(formatHardware({ threads: 8, ramGiB: 7.8 }), 'cpu8t/ram7.8G');
+  assert.equal(formatHardware({ threads: 16, ramGiB: 16 }), 'cpu16t/ram16G');
+  assert.equal(formatHardware({ threads: 4 }), 'cpu4t');
+  assert.equal(formatHardware({ ramGiB: 0.1 }), 'ram0.1G');
+  assert.equal(formatHardware({}), '');
+  assert.equal(formatHardware(null), '');
+  const detected = detectHardware();
+  assert.ok(Number.isInteger(detected.threads) && detected.threads >= 1);
+  assert.ok(Number.isFinite(detected.ramGiB) && detected.ramGiB > 0);
+  const harness = makeHarness();
+  const text = harness.contexts[0].text({ session: harness.session });
+  assert.match(text, new RegExp(`hw=cpu${detected.threads}t/ram${detected.ramGiB}G`));
+  assert.doesNotMatch(text, /Intel|AMD|GHz|hostname/i);
+  harness.dispose();
+  const off = makeHarness({ config: { hardware: false } });
+  assert.doesNotMatch(off.contexts[0].text({ session: off.session }), /hw=cpu/);
+  off.dispose();
 });
 
 test('env snapshot uses pressure fallback and shows no invented numbers', () => {
@@ -241,9 +299,9 @@ test('state sensors add compact goal, plan, job, team and subagent awareness', (
 });
 
 test('optional signals respect budgets and keep high-utility lines first', () => {
-  const harness = makeHarness({ services: stateServices(), config: { maxChars: 210 } });
+  const harness = makeHarness({ services: stateServices(), config: { maxChars: 230 } });
   const text = harness.contexts[0].text({ session: harness.session });
-  assert.ok(text.length <= 210);
+  assert.ok(text.length <= 230);
   assert.match(text, /note=host-injected/);
   assert.match(text, /plan=active\+pending/);
   assert.doesNotMatch(text, /goal=/);

@@ -67,6 +67,11 @@ test('weiyang_verify exposes map/example, executes inline and file plans, and co
   const example = await harness.call('weiyang_verify', { op: 'example' }, {});
   assert.equal(example.ok, true);
   assert.equal(example.plan.version, 1);
+  const repro = await harness.call('weiyang_verify', { op: 'example', variant: 'numeric-repro' }, {});
+  assert.equal(repro.ok, true);
+  assert.equal(repro.plan.name, 'weiyang-verify-numeric-repro-example');
+  const wrongVariant = await harness.call('weiyang_verify', { op: 'validate', variant: 'numeric-repro', plan: example.plan }, {});
+  assert.equal(wrongVariant.ok, false);
   const map = await harness.call('weiyang_verify', { op: 'map' }, {});
   assert.equal(map.ok, true);
   assert.match(map.text, /weiyang_verify/);
@@ -179,7 +184,7 @@ test('weiyang_method exposes history cards, compressed briefs, and structural au
   const harness = makeHarness();
   const map = await harness.call('weiyang_method', { op: 'map' }, {});
   assert.equal(map.ok, true);
-  assert.equal(map.view.methods.length, 20);
+  assert.equal(map.view.methods.length, 26);
   const brief = await harness.call('weiyang_method', {
     op: 'brief',
     situation: '实验出现异常，需要提出假说和可证伪预测',

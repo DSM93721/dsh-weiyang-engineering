@@ -3,9 +3,9 @@
 > **DeepSeek Harness 的工程工具插件，带事件驱动自动环境反馈、observe-only 代谢估计与会话级免疫疤痕反射。**  
 > 面向技术、工程、计算、电脑操作与搜索：提供确定性计算/核验、可执行验证计划、历史方法卡与紧凑方法语言、工作区台账、太和兼容的领域记录、有据抽取压缩，以及迁入的 P/NP 实验台。注册 Host 级工具，并在 `preset=weiyang` 时自动注入受限的环境快照、状态/事件反馈与 observe-only 代谢区间；同一失败调用重复出现时，由宿主侧反射层阻断下一次完全相同的调用。不注册、也不修改任何 agent 预设，模式菜单不会多出新的预设。
 
-版本：**0.12.0**（MIT）。面向 DeepSeek Harness（DSH）**0.4.0-rc.2**。运行时零第三方依赖。
+版本：**0.14.0**（MIT）。面向 DeepSeek Harness（DSH）**0.4.0-rc.2**。运行时零第三方依赖。
 
-0.12.0 把 0.11.0 的纯 `./metabolism` 在线估计器接到新的 Host 行 `weiyang-metabolism`：只读取 `tokenMeter`/`tokenUsage` 与可选的会话负载信号，注入一行 observe-only 的 `[META]` 区间，不阻断、不执行、不落盘。补丁现为六行；没有跨会话持久化、压缩重置处理、风险概率第二头或 actuator。
+0.14.0 把 22 轮 P/NP 复核经验固化进工具：`weiyang_method` 新增 6 张实践来源方法卡（共 26 张：20 张历史 + 6 张实践）；`pnp_lab` 为 claim 增加结构化 `parts`/`review`/`scripts` 与 `claim_review` 动作，并加闸门——`status=proved`（claim 或任一 part）需要 `review.status=passed` 或 `userApproved:true`；`weiyang_verify` 的 command 检查返回全量 stdout 的 `stdoutSha256`/`stdoutBytes`（不受 16 KiB 截断影响），并新增 `variant:"numeric-repro"` 复跑对账示例。补丁仍为六行，无 agent 预设行。
 
 这是两个独立插件中的**工程工具插件**。另一个是 `@dsm93721/dsh-weiyang`（未央元神：自进化插件工坊、`weiyang_evolve`、模型网关与独立的 `weiyang` 预设）。两个包可以同时安装：Host 行 id 与工具名不重合；本包插入三个工具行、一个自动环境上下文行、一个 observe-only 代谢上下文行和一个免疫反射行，不注册预设，也不设置默认预设/模型。
 
@@ -34,7 +34,7 @@ plugin_manager{action:"install_bundle", target:"<absolute path>/dsh-weiyang-engi
 | `weiyang_check` 工具 | 19 项无状态确定性核验：17 项太和继承 + `bayes:update`、`calibration:score`；支持单次与批量 |
 | `weiyang_gist` 工具 | 本地有据抽取压缩：按问题保留原句，预算不足时明确 `complete:false` |
 | `weiyang_verify` 工具 | 可执行验证计划 + 编码项目闸门：`discover` 只读发现项目检查，`gate` 单次运行选中的项目命令并返回紧凑 `passed`/`failed`/`blocked`；`run` 仍执行完整验证计划 |
-| `weiyang_method` 工具 | 工程哲学方法台：20 张历史方法卡 → 情境选择 → 紧凑可操作语言 → 结构缺口审计；不判断事实真伪 |
+| `weiyang_method` 工具 | 工程哲学方法台：26 张方法卡（20 张历史 + 6 张实践来源）→ 情境选择 → 紧凑可操作语言 → 结构缺口审计；不判断事实真伪 |
 | `weiyang_taihe` 工具 | 太和 0.9.0 的 20 个领域/流程 ops 兼容层；旧台账仍可只读 |
 | `pnp_lab` | P/NP 主张关系图、蕴含/等价/矛盾链接与障碍清单；写入 `<workspace>/.pnp-lab/claims.json` |
 | `pnp_lfp` | 有限模型正 Datalog（单调 LFP 片段）求值器；支持可达性、成员查询与边界报错 |
@@ -56,11 +56,13 @@ plugin_manager{action:"install_bundle", target:"<absolute path>/dsh-weiyang-engi
 - 每个检查必须声明 `expect` 断言：`path` + `equals` / `notEquals` / `exists` / `truthy` / `contains` / `matches` / `gte` / `lte` / `gt` / `lt` / `length` / `in` / `type`；
 - `reviews` 记录 `approve` / `reject` / `abstain`，但只是形式审阅标签：不验证签名、身份、独立性或判断真实性；
 - 报告 `status`：所有 required 检查、证据、审阅与判据通过才是 `passed`；任一 required 失败为 `failed`；命令未授权、审阅弃权或处理器缺失等未验证项为 `blocked`。`passed` 不证明 claim 在计划之外为真。
+- 0.14.0：`command` 检查的值新增 `stdoutSha256` / `stderrSha256` / `stdoutBytes` / `stderrBytes`（对完整输出字节计算，不受 16 KiB 捕获截断影响）；可用 `{path:"stdoutSha256", equals:"…"}` 之类断言做“复跑与记录输出对账”。`example` 新增 `variant:"numeric-repro"` 模板。
 
 ```text
 # DSH 工具
 weiyang_verify{op:"map"}
 weiyang_verify{op:"example"}
+weiyang_verify{op:"example", variant:"numeric-repro"}
 weiyang_verify{op:"validate", plan:{...}}
 weiyang_verify{op:"run", planPath:"docs/examples/verify-plan.json"}
 weiyang_verify{op:"run", planPath:"docs/examples/verify-plan-command.json", allowCommands:true}
@@ -70,6 +72,7 @@ weiyang_verify{op:"gate", checks:["test"], cwd:"dsh-weiyang-engineering", allowC
 # CLI（退出码：0 通过，1 失败，2 阻塞，3 无效计划/用法/运行错误）
 node bin/weiyang-verify.js run docs/examples/verify-plan.json
 node bin/weiyang-verify.js run docs/examples/verify-plan-command.json --allow-commands
+node bin/weiyang-verify.js run docs/examples/verify-plan-numeric-repro.json --allow-commands
 node bin/weiyang-verify.js validate docs/examples/verify-plan.json
 ```
 
@@ -107,14 +110,14 @@ const report = await runVerificationPlan(plan, {
 });
 ```
 
-`command` 检查绝不会由计划自身授权：必须显式传 `allowCommands:true` 或 `--allow-commands`，以当前 OS 用户运行且无沙箱；不传 `expect` 时默认要求 `exitCode=0` 且未超时，传了 `expect` 则替换默认断言。计划 1 MiB；最多 100 checks、50 assertions/check、100 evidence、100 criteria、50 reviews；证据文件 ≤8 MiB；命令输出每流保留 16 KiB，`timeoutMs` 为 100–600000（默认 60000）。完整字段见 [docs/FEATURES.md](docs/FEATURES.md)；示例计划见 [verify-plan.json](docs/examples/verify-plan.json) 和 [verify-plan-command.json](docs/examples/verify-plan-command.json)。
+`command` 检查绝不会由计划自身授权：必须显式传 `allowCommands:true` 或 `--allow-commands`，以当前 OS 用户运行且无沙箱；不传 `expect` 时默认要求 `exitCode=0` 且未超时，传了 `expect` 则替换默认断言。计划 1 MiB；最多 100 checks、50 assertions/check、100 evidence、100 criteria、50 reviews；证据文件 ≤8 MiB；命令输出每流保留 16 KiB（`stdout`/`stderr` 为截断后的可读文本，`stdoutSha256`/`stdoutBytes` 始终覆盖全量字节流），`timeoutMs` 为 100–600000（默认 60000）。完整字段见 [docs/FEATURES.md](docs/FEATURES.md)；示例计划见 [verify-plan.json](docs/examples/verify-plan.json)、[verify-plan-command.json](docs/examples/verify-plan-command.json) 与 [verify-plan-numeric-repro.json](docs/examples/verify-plan-numeric-repro.json)（`numeric-repro` 示例用 `node` 打印固定字节并断言退出码、stdout 与 sha256；若环境中 `node` 不在 PATH，请换成解释器绝对路径）。
 
 ## 工程哲学方法台（0.5.0）
 
-`weiyang_method` 把历史方法史压成 **20 张可调用方法卡**，覆盖定义与名实、论证与逻辑、怀疑与视角、证据与纲领、条件与辩证、设计/系统、工程失效与安全学习 7 个家族。它不是人物评分或原典校勘，而是为当前情境选择可操作原语，输出一段可直接读用的紧凑语言：
+`weiyang_method` 把历史方法史与本地研究实践压成 **26 张可调用方法卡**（20 张历史 + 6 张实践来源：双实现复算、位编码审计、枚举全分布、有限与渐近、范围与蕴含、复核—更正闭环），覆盖定义与名实、论证与逻辑、怀疑与视角、证据与纲领、条件与辩证、设计/系统、工程失效与安全学习 7 个家族。它不是人物评分或原典校勘，而是为当前情境选择可操作原语，输出一段可直接读用的紧凑语言：
 
 ```text
-weiyang_method{op:"map"}                    # 20 张卡、阶段、审计字段
+weiyang_method{op:"map"}                    # 26 张卡、阶段、审计字段
 weiyang_method{op:"explain", id:"popper"}   # 一站的历史、操作、问题、守卫
 weiyang_method{op:"select", situation:"...", stage:"probe"}
 weiyang_method{op:"brief", situation:"实验出现异常，需要提出假说和可证伪预测", stage:"probe"}
@@ -123,15 +126,15 @@ weiyang_method{op:"audit", claim:"小样本结果可推广到所有输入", meth
 
 `brief` 返回一句话、方法原语、先问、动作、守卫、下一步和已有工具落点（`weiyang` / `weiyang_verify` / `weiyang_taihe` / `weiyang_check`）。`audit` 只检查所选方法卡要求的结构字段是否写出：`scope`、`baseline`、`evidence`、`falsifier`、`alternatives`、`assumptions`、`unknowns`、`stopRule`、`failureModes`、`maintenance`；`ready` 仅表示结构齐全，不代表主张为真。选择器是确定性的关键词/阶段匹配，`methods` 可显式覆盖；未知 ID 会被拒绝。
 
-Node API 从 `@dsm93721/dsh-weiyang-engineering/method` 导出 `executeMethod`、`methodMapView`、`METHODS`、`getMethod`；详细历史路线、20 站价值表和边界见 [docs/METHODS.md](docs/METHODS.md)。
+Node API 从 `@dsm93721/dsh-weiyang-engineering/method` 导出 `executeMethod`、`methodMapView`、`METHODS`、`getMethod`；详细历史路线、20 站价值表、6 张实践卡与边界见 [docs/METHODS.md](docs/METHODS.md)。完整方法卡正文仍是外置的按需清单，不是模型权重里的知识；0.14.0 起 `weiyang-env-context` 在 `preset=weiyang` 下额外注册静态运行时上下文 `weiyang:method-habits`（`order:235`，默认 `methodHabits:true`，可关闭），每会话注入一段精简、非强制的“方法习惯”摘要；需要展开某张卡时才调用本工具。`dsh-weiyang` 的 persona、genome 与表观状态未改。
 
 ## 自动环境反馈层（0.8.0）
 
-`weiyang-env-context` 是工程包的 Host 行，用来把“未央演化”的预设与“未央识神”的运行时观察接起来：它通过 DSH 的 `ctx.systemPrompt.context()` 注册动态运行时上下文，不需要模型主动调用工具。默认只对 `preset=weiyang` 生效；若当前路由是 `provider=weiyang`，会追加 `gateway=weiyang`。0.7.0 加入按需状态/事件反馈；0.8.0 进一步按**效用优先 + 独立可选预算 + 模型可读的 key=value 语法**组织反馈，常驻文本保持短小。组合示例：
+`weiyang-env-context` 是工程包的 Host 行，用来把“未央演化”的预设与“未央识神”的运行时观察接起来：它通过 DSH 的 `ctx.systemPrompt.context()` 注册运行时上下文，不需要模型主动调用工具。默认只对 `preset=weiyang` 生效；若当前路由是 `provider=weiyang`，会追加 `gateway=weiyang`。除动态的 `weiyang:env` 外，0.14.0 起还注册静态 `weiyang:method-habits`（同样按预设/子代理过滤；不占 `weiyang:env` 的 `maxChars`/`optionalBudget`，自身每会话约 430 字符；`methodHabits:false` 可关闭）。0.7.0 加入按需状态/事件反馈；0.8.0 进一步按**效用优先 + 独立可选预算 + 模型可读的 key=value 语法**组织反馈，常驻文本保持短小。组合示例：
 
 ```text
 [ENV] preset=weiyang route=deepseek-official/deepseek-flash
-turn=9 ctx=30-40% window=1M usage=in88M/out520k
+turn=9 ctx=30-40% window=1M usage=in88M/out520k hw=cpu8t/ram7.8G
 goal=active 3/12 "完成联动优化"
 plan=active
 jobs=1run
@@ -140,16 +143,16 @@ fb=prev:toolErr=2(last=apply_patch)
 note=host-injected; tokenMeter est/last (banded); not billing; omitted=unknown
 ```
 
-基础层读取可选服务 `tokenMeter.contextPressure()`、`sessionProjections` 的 `tokenUsage`、`session.requestContext()`、`session.header.agentPreset` 与 `agents.turnBoundaryOf()`。压力按 10% 桶、累计用量按 10k 起并随量级放大的桶更新（输入/输出各自取桶，例如百万级输入用 1M 桶、十万级输出用 10k 桶）；内容不变时 DSH 的 runtime-context 机制不会重复注入。
+基础层读取可选服务 `tokenMeter.contextPressure()`、`sessionProjections` 的 `tokenUsage`、`session.requestContext()`、`session.header.agentPreset` 与 `agents.turnBoundaryOf()`。压力按 10% 桶、累计用量按 10k 起并随量级放大的桶更新（输入/输出各自取桶，例如百万级输入用 1M 桶、十万级输出用 10k 桶）；内容不变时 DSH 的 runtime-context 机制不会重复注入。粗粒度硬件提示 `hw=` 不依赖服务：模块加载时用 Node `os` 读取一次逻辑线程数与总内存（GiB，0.1 精度）并缓存。
 
 这是给模型读的 **key=value 快照**，不是给人读的说明文：使用 ASCII 分隔、无句子、无重复标签；字段顺序按效用优先级（`fb` > `plan` > `jobs` > `goal` > `ws` > `team` > `sub`）。扩展感知只在有内容时追加，**没有任何传感器数据时不会出现这些行**。
 
-- `[ENV]`：preset 与当前 route；`route` 的 provider 为 `weiyang` 时追加 `gateway=weiyang`。`turn`、`ctx`（压力桶）、`window`、`usage`（输入/输出桶）合并在第二行；`usage` 的数值是分桶近似，`note` 标明 `banded`。
+- `[ENV]`：preset 与当前 route；`route` 的 provider 为 `weiyang` 时追加 `gateway=weiyang`。`turn`、`ctx`（压力桶）、`window`、`usage`（输入/输出桶）与 `hw`（`cpu<N>t/ram<X>G`，逻辑线程数/总内存）合并在第二行；`usage` 的数值是分桶近似，`note` 标明 `banded`。`hw=` 只用于判断“这台机器大概多弱/多强”，不是性能基准。
 - `goal`：阶段、轮次、截断的目标文本与 blocked code；`plan`：active/pending；`jobs`：running/stopping 计数；`team`：Agent Teams 任务计数（pending/progress/done）；`sub`：容量。每条都只占一行，来自 `goals`、`planMode`、`jobs`、`agentTeams`、`subagents` 的同步内存读取。
 - `ws`：最近一次 `workspace/changes` 摘要的 turn、文件数、增删行数；小变更（总数 ≤ `workspaceListThreshold`，默认 5）再附 `paths=path1,path2`，大变更只报计数，避免长路径挤占反馈预算。读取的是事件序号对应的缓存摘要，不扫描磁盘。
 - `fb`：`prev:toolErr=N(last=tool)` / `prev:end=reason` / `cur:toolErr=N(last=tool)`；只统计 DSH 标记 `isError`/`error` 的工具结果和非 `completed` 回合结束，由 `session/event` 驱动，不轮询。工具以普通文本返回的软失败不计入，例如 `weiyang_check` 的“未通过：missing arg”。
 
-成本与边界：常驻基础层约 185 个字符；扩展信号只在实际有状态/事件时出现，并受独立 `optionalBudget`（默认 220 字符）与整体 `maxChars`（默认 480）双重约束。预算不足时按效用顺序保留高价值信号，并始终保留基础层与 `note` 边界。它只做内存读取和 `session/event` 订阅，不读文件、不发网络请求、不调 LLM；不会唤醒空闲代理。`sensors` 可列出 `goal`、`plan`、`jobs`、`team`、`subagents`、`workspace`、`feedback`，设为 `[]` 可关闭全部扩展感知；`workspaceFiles` 为 0–5（默认 2），`workspaceListThreshold` 为 0–50（默认 5），`optionalBudget` 为 0–2000（默认 220）。`presets`、`includeSubagents`、`pressureBand`、`usageBand`、`maxChars` 仍可在 `cordis.patch.yml` 中配置；默认不注入子代理，可设 `presets: ['*']` 扩展到其他预设，或 `enabled:false` 关闭。它只提供感知，不读取密钥或写入凭据。
+成本与边界：常驻基础层约 200 个字符（含 `hw=` 约 17 个字符）；扩展信号只在实际有状态/事件时出现，并受独立 `optionalBudget`（默认 220 字符）与整体 `maxChars`（默认 480）双重约束。预算不足时按效用顺序保留高价值信号，并始终保留基础层与 `note` 边界。它只做内存读取、Node `os` 的一次性读取和 `session/event` 订阅，不 spawn 子进程、不读文件、不发网络请求、不调 LLM；不会唤醒空闲代理。`sensors` 可列出 `goal`、`plan`、`jobs`、`team`、`subagents`、`workspace`、`feedback`，设为 `[]` 可关闭全部扩展感知；`workspaceFiles` 为 0–5（默认 2），`workspaceListThreshold` 为 0–50（默认 5），`optionalBudget` 为 0–2000（默认 220）。`presets`、`includeSubagents`、`pressureBand`、`usageBand`、`maxChars`、`hardware`（默认 `true`，关闭后省略 `hw=`）仍可在 `cordis.patch.yml` 中配置；默认不注入子代理，可设 `presets: ['*']` 扩展到其他预设，或 `enabled:false` 关闭。它只提供感知，不读取密钥或写入凭据；硬件提示不含 CPU 型号、主机名、系统版本、负载、空闲内存、GPU 或序列号。
 
 ## 免疫疤痕反射（0.10.0）
 
@@ -186,7 +189,7 @@ Host 行 `weiyang-metabolism` 的当前语义：
 
 0.3.0 把原先三个独立实验插件 `pnp-lab`、`pnp-lfp-lab`、`pnp-circuit-lab` 并入本包的 Host 行 `tool-weiyang-pnp`。**工具名、动作字段与 `.pnp-lab/claims.json` 路径保持不变**，旧研究记录无需迁移：
 
-- `pnp_lab`：`claim_add` / `claim_update` / `claim_link` / `claim_list` / `claim_report` / `barrier` / `status` / `help`。路径只是“已写下的蕴含”的记录，不是证明；障碍清单只给提醒，不验证证明。
+- `pnp_lab`：`claim_add` / `claim_update` / `claim_review` / `claim_link` / `claim_list` / `claim_report` / `barrier` / `status` / `help`。0.14.0 起 claim 可带结构化 `parts`（每条子主张各自 status）、`review`（status/reviewer/items/corrections）与 `scripts`（只记录路径，不执行）；`claim_review` 只记录复核、不改 claim 状态。闸门：写入 `status=proved`（claim 或任一 part）时，若没有 `review.status=passed` 且未设 `userApproved:true`，返回 `PNP_REVIEW_REQUIRED` 并拒绝写入；`claim_list` 支持 `reviewStatus` 与 `needsReview` 过滤。复核与 userApproved 都是自报标签，不是独立验证。路径只是“已写下的蕴含”的记录，不是证明；障碍清单只给提醒，不验证证明。
 - `pnp_lfp`：`run` / `examples` / `help`。正 Datalog 只是单调 LFP 片段，不支持否定、计数、聚合或内建序；不证明不可定义性或下界。有限模型保护：域 1–30、每个原子最多 12 项、中间绑定/候选有上限。
 - `pnp_circuit`：`synth` / `dag` / `anf` / `stats` / `permanent` / `examples` / `help`。`synth` 是 **NAND 公式（树）** 最小门数（n≤3）；`dag` 是 **共享子电路的 NAND DAG** 最小门数（n≤2），两者不可混同。ANF 支持 n≤8，permanent/determinant 支持 1–6 阶整数矩阵；超出 JavaScript 安全整数范围会拒绝。
 
@@ -217,7 +220,7 @@ plugin_manager{action:"set_bundle", target:"@dsm93721/dsh-weiyang-engineering", 
 - 所有记录、预算、后验、Brier、验证状态与 PASS 都是调用者自报或条件计算，不是独立验证、真理裁决或效果证明。
 - `weiyang_verify` 的 `passed` 只表示该计划声明的检查、证据哈希和形式审阅闸门通过；`gate` 的 `passed` 只表示列出的项目命令在超时前退出 0。两者都不验证输入事实、测试充分性、证据来源真实性、审阅者身份或独立性，也不证明 claim 超出声明范围。`reviews` 是自报标签；`command`、`gate` 与 `code:check run:true` 以当前 OS 用户执行且无沙箱，仅用于受信项目/计划。
 - `weiyang_method` 的方法卡是历史思想的设计性转译；关键词匹配不理解语义，`select`/`brief` 可能漏选或误选，`audit` 只检查结构字段是否写出；它不验证历史原典、证据真实性、概率或工程效果。
-- `weiyang-env-context` 是宿主注入的近似观测，不是模型自省；`tokenMeter` 的数字是估算或上次 provider 报告，不是账单，模型切换或压缩后可能短暂混合，缺项时不猜测。它只提供环境感知，不唤醒空闲代理，也不能替代工具或实际检查。
+- `weiyang-env-context` 是宿主注入的近似观测，不是模型自省；`tokenMeter` 的数字是估算或上次 provider 报告，不是账单，模型切换或压缩后可能短暂混合，缺项时不猜测。它只提供环境感知，不唤醒空闲代理，也不能替代工具或实际检查。`hw=` 是模块加载时缓存的一次性粗粒度容量提示（逻辑线程数与总内存），不是性能基准，也不能反映当前空闲内存或负载；隐私上不读取、不注入 CPU 型号、主机名、系统版本、GPU 或序列号。
 - `weiyang-immune` 只识别“工具名 + 完全相同参数”的重复 `isError`，在会话内存中维护短时疤痕；不验证错误根因、不保存完整参数、不跨重启或会话继承。阻断可能误伤条件刚变化的合法重试；可用 `weiyang_scar` 豁免、改配置或切换 `observe`。它不是独立验证，也不改变工具本身的权限、沙箱或审批。
 - `./metabolism` 与 `weiyang-metabolism`：Host 行只做 observe-only 注入，不执行控制；没有跨会话/跨重载权重持久化、压缩事件处理、风险概率第二头或 actuator，也没有用真实会话校准区间覆盖率、任务效果或成本节省。`teamLoad`/`taskLoad`/`errorRate` 是可用服务的近似特征；缺失组件会显式列入 `missing`，可用组件不足时按零计。上下文行本身增加少量开销；`tokenMeter` 的数字是估算/上次报告，不是账单；`floor`/`budget` 是统计预测，不是配额或保证。每次重载或窗口/模型分组变化从新基线开始。
 - PNP 实验台只执行其文档所述的主张图、正 Datalog 和有限电路/矩阵运算；结果不构成 P vs NP、逻辑不可定义性或渐近电路下界的证明。
@@ -229,7 +232,7 @@ plugin_manager{action:"set_bundle", target:"@dsm93721/dsh-weiyang-engineering", 
 
 ## 测试与文档
 
-当前结果：工作区 Node v26.15.0 下 `node:test` **161 passed / 0 failed**（测试命令以 `--test-concurrency=4` 限制文件并发；0.12.0 首轮全量通过）；在 DSH 0.4.0-rc.2 的 Electron Node 下三个 registration-smoke 通过，`bundle-check.mjs` **44 passed / 0 failed / 0 skipped**（新增 Host 文件、导出与配置检查；补丁为六行，无 agent 预设行）。0.11.0 首轮曾出现 1 项既有跨进程锁偶发失败，后续重跑通过，锁实现未改；详见 [docs/TESTING.md](docs/TESTING.md)。
+当前结果：工作区 Node v26.15.0 下 `node:test` **166 passed / 0 failed**（测试命令以 `--test-concurrency=4` 限制文件并发；0.14.0 全量通过）；三个 registration-smoke 通过；在 DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **45 passed / 0 failed / 0 skipped**（补丁为六行，无 agent 预设行）。0.11.0 首轮曾出现 1 项既有跨进程锁偶发失败，后续重跑通过，锁实现未改；0.14.0 尚未做在线重载核对（安装/重载由用户决定）；详见 [docs/TESTING.md](docs/TESTING.md)。
 
 0.10.0 的窄在线核对见 [docs/examples/live-0.10.0-verification.json](docs/examples/live-0.10.0-verification.json)：HMR 重载后 `weiyang_scar` 已加载；同一缺失文件 `read` 两次后第三次被宿主拒绝，`status` 显示疤痕、`forgive` 按 id 清除。该记录是本地自报，不替代单元测试，也不证明误拦率或任务效果。
 

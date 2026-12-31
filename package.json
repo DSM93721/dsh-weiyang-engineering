@@ -1,9 +1,9 @@
 {
   "name": "@dsm93721/dsh-weiyang-engineering",
-  "version": "0.12.0",
+  "version": "0.14.0",
   "type": "module",
   "license": "MIT",
-  "description": "Engineering toolkit for DeepSeek Harness. Provides deterministic calculation and verification (weiyang_check), executable verification plans plus project check discovery and compact PASS/FAIL project gates (weiyang_verify plus Node API/CLI), a history-derived method desk (weiyang_method), a model-readable, utility-ranked, budgeted, event-driven automatic environment-feedback layer for the Weiyang evolution preset (weiyang-env-context: route, context pressure, goal/plan/jobs/team/subagent state, workspace changes and tool feedback), a session-local immune scar reflex for repeated identical failing tool calls (weiyang-immune plus weiyang_scar), a pure online Bayesian metabolism estimator with dynamically computed intervals and limits (./metabolism) plus an observe-only Host context row (weiyang-metabolism: reads token pressure/usage and optional session load, injects a compact floor/budget/zone line, never enforces or persists), a workspace ledger with bounded next-step suggestions (weiyang), Taihe-compatible domain records (weiyang_taihe), extractive gist (weiyang_gist), the P/NP claim, Datalog/LFP and circuit labs (pnp_lab, pnp_lfp, pnp_circuit), and the weiyang-playbook skill. Registers Host-level tool rows plus an automatic context row, an observe-only metabolism-context row and an immune-reflex row; no agent preset, no default preset and no model route. Does not overlap with the self-evolution plugin.",
+  "description": "Engineering toolkit for DeepSeek Harness. Provides deterministic calculation and verification (weiyang_check), executable verification plans plus project check discovery and compact PASS/FAIL project gates (weiyang_verify plus Node API/CLI; command checks expose full-stream stdoutSha256/stdoutBytes and a numeric-repro example), a 26-card method desk (weiyang_method: 20 history-derived plus 6 practice-derived cards), a model-readable, utility-ranked, budgeted, event-driven automatic environment-feedback layer for the Weiyang evolution preset (weiyang-env-context: route, context pressure, cached coarse hw= profile of logical threads and total RAM without model/hostname, goal/plan/jobs/team/subagent state, workspace changes and tool feedback), a session-local immune scar reflex for repeated identical failing tool calls (weiyang-immune plus weiyang_scar), a pure online Bayesian metabolism estimator with dynamically computed intervals and limits (./metabolism) plus an observe-only Host context row (weiyang-metabolism: reads token pressure/usage and optional session load, injects a compact floor/budget/zone line, never enforces or persists), a workspace ledger with bounded next-step suggestions (weiyang), Taihe-compatible domain records (weiyang_taihe), extractive gist (weiyang_gist), and the P/NP claim, Datalog/LFP and circuit labs (pnp_lab with structured parts/review records and a proved-review gate, pnp_lfp, pnp_circuit), plus the weiyang-playbook skill. Registers Host-level tool rows plus an automatic context row, an observe-only metabolism-context row and an immune-reflex row; no agent preset, no default preset and no model route. Does not overlap with the self-evolution plugin.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -24,6 +24,7 @@
     "philosophy-of-engineering",
     "context-injection",
     "environment-awareness",
+    "hardware-profile",
     "event-feedback",
     "situational-awareness",
     "immune-reflex",

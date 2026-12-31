@@ -41,6 +41,50 @@ test('documented example plan matches the bundled example and validates', () => 
   const onDisk = JSON.parse(readFileSync(join(here, '..', '..', 'docs', 'examples', 'verify-plan.json'), 'utf8'));
   assert.deepEqual(onDisk, exampleVerificationPlan());
   assert.equal(validateVerificationPlan(onDisk).ok, true);
+  const reproOnDisk = JSON.parse(readFileSync(join(here, '..', '..', 'docs', 'examples', 'verify-plan-numeric-repro.json'), 'utf8'));
+  assert.deepEqual(reproOnDisk, exampleVerificationPlan('numeric-repro'));
+  assert.equal(validateVerificationPlan(reproOnDisk).ok, true);
+});
+
+test('numeric-repro example validates, is blocked without permission, and pins stdout bytes', async () => {
+  const plan = exampleVerificationPlan('numeric-repro');
+  const validation = validateVerificationPlan(plan);
+  assert.equal(validation.ok, true, validation.errors.join('; '));
+  const blocked = await runVerificationPlan(plan, { cwd: process.cwd() });
+  assert.equal(blocked.status, 'blocked');
+  const report = await runVerificationPlan(plan, { cwd: process.cwd(), allowCommands: true });
+  assert.equal(report.status, 'passed', JSON.stringify(report.checks[0].assertions));
+  const value = report.checks[0].value;
+  assert.equal(value.stdout, 'ALL PASSED=14 FAILED=0\n');
+  assert.match(value.stdoutSha256, /^[0-9a-f]{64}$/);
+  assert.equal(value.stdoutBytes, Buffer.byteLength(value.stdout, 'utf8'));
+  const tampered = structuredClone(plan);
+  const digest = tampered.checks[0].expect.find((item) => item.path === 'stdoutSha256');
+  digest.equals = '0'.repeat(64);
+  const failed = await runVerificationPlan(tampered, { cwd: process.cwd(), allowCommands: true });
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.checks[0].error, 'ASSERTION_FAILED');
+});
+
+test('stdoutSha256 hashes the full stream even when captured stdout is truncated', async () => {
+  const bytes = 'x'.repeat(20000);
+  const plan = basePlan({
+    checks: [{
+      id: 'big',
+      kind: 'command',
+      command: [process.execPath, '-e', 'process.stdout.write("x".repeat(20000))'],
+      expect: [
+        { path: 'exitCode', equals: 0 },
+        { path: 'stdoutTruncated', equals: true },
+        { path: 'stdoutBytes', equals: 20000 },
+        { path: 'stdoutSha256', equals: createHash('sha256').update(bytes).digest('hex') },
+      ],
+    }],
+  });
+  const report = await runVerificationPlan(plan, { cwd: process.cwd(), allowCommands: true });
+  assert.equal(report.status, 'passed', JSON.stringify(report.checks[0].assertions));
+  assert.equal(report.checks[0].value.stdout.length, 16384);
+  assert.equal(report.checks[0].value.stderrBytes, 0);
 });
 
 test('bundled example plan validates and passes through all four gates', async () => {

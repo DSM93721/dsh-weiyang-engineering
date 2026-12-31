@@ -10,7 +10,7 @@ import {
 } from '../../lib/method/index.js';
 
 test('method catalog is complete, unique, and mapped', () => {
-  assert.equal(METHODS.length, 20);
+  assert.equal(METHODS.length, 26);
   assert.equal(new Set(METHODS.map((method) => method.id)).size, METHODS.length);
   assert.equal(new Set(METHODS.map((method) => method.label)).size, METHODS.length);
   for (const method of METHODS) {
@@ -25,9 +25,29 @@ test('method catalog is complete, unique, and mapped', () => {
     assert.ok(method.stages.every((stage) => METHOD_STAGES.some((item) => item.id === stage)), `${method.id} stages`);
   }
   const view = methodMapView();
-  assert.equal(view.methods.length, 20);
+  assert.equal(view.methods.length, 26);
   assert.equal(view.families.length, 7);
   assert.equal(view.auditFields.length, 10);
+});
+
+test('practice-derived cards are selectable and keep the evidence boundary', () => {
+  const ids = [
+    'dual-implementation-recompute',
+    'bit-layout-audit',
+    'unfiltered-enumeration',
+    'finite-vs-asymptotic',
+    'scope-implication-audit',
+    'review-correction-loop',
+  ];
+  for (const id of ids) assert.ok(getMethod(id), id);
+  const brief = executeMethod({
+    op: 'brief',
+    situation: '数值脚本复核发现位掩码与枚举过滤错误，需要独立复算',
+    stage: 'audit',
+  });
+  assert.equal(brief.ok, true);
+  assert.ok(brief.brief.selected.some((id) => ids.includes(id)));
+  assert.match(brief.text, /不验证事实/);
 });
 
 test('select uses situation keywords and stage, with explicit overrides', () => {

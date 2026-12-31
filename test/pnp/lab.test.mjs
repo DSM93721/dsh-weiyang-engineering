@@ -139,6 +139,130 @@ test('pnp_lab records claims, links, equivalence cycles and barrier flags in the
   }
 });
 
+test('pnp_lab gates proved claims and parts behind a structured review or explicit user approval', async () => {
+  const harness = makePnpHarness();
+  const ws = workspace();
+  const exec = execFor(ws);
+  try {
+    const refused = await harness.call('pnp_lab', {
+      action: 'claim_add', id: 'Gate_Proved', statement: 'proved without review', status: 'proved',
+    }, exec);
+    assert.equal(refused.ok, false);
+    assert.equal(refused.error, 'PNP_REVIEW_REQUIRED');
+
+    const approvedByUser = await harness.call('pnp_lab', {
+      action: 'claim_add', id: 'User_Approved', statement: 'user override', status: 'proved', userApproved: true,
+    }, exec);
+    assert.equal(approvedByUser.ok, true, approvedByUser.text);
+    assert.equal(approvedByUser.claim.userApproved, true);
+
+    const refusedPart = await harness.call('pnp_lab', {
+      action: 'claim_add', id: 'Mixed', statement: 'formula proved; conjecture open', status: 'conditional',
+      parts: [
+        { statement: 'formula identity holds', status: 'proved' },
+        { statement: 'min = C(n,2)', status: 'open' },
+      ],
+    }, exec);
+    assert.equal(refusedPart.ok, false);
+    assert.equal(refusedPart.error, 'PNP_REVIEW_REQUIRED');
+
+    const added = await harness.call('pnp_lab', {
+      action: 'claim_add', id: 'Mixed', statement: 'formula proved; conjecture open', status: 'conditional',
+      notes: 'pending independent review',
+      parts: [
+        { statement: 'formula identity holds', status: 'conditional', note: 'awaiting review' },
+        { statement: 'min = C(n,2)', status: 'open' },
+      ],
+      review: { status: 'pending', reviewer: 'reviewer-a', items: [{ name: 'formula', verdict: 'na' }] },
+      scripts: ['research/verify_mixed.py'],
+    }, exec);
+    assert.equal(added.ok, true, added.text);
+    assert.equal(added.claim.review.status, 'pending');
+    assert.equal(added.claim.parts.length, 2);
+    assert.deepEqual(added.claim.scripts, ['research/verify_mixed.py']);
+
+    const passed = await harness.call('pnp_lab', {
+      action: 'claim_review', id: 'Mixed',
+      review: {
+        status: 'passed', reviewer: 'reviewer-a', date: '2026-12-31',
+        summary: 'recomputed both parts',
+        items: [
+          { name: 'formula', verdict: 'pass', note: 'dual implementation agrees' },
+          { name: 'min', verdict: 'na', note: 'still open' },
+        ],
+        corrections: ['corrected count 15/63 -> 10/58'],
+      },
+    }, exec);
+    assert.equal(passed.ok, true, passed.text);
+    assert.equal(passed.claim.status, 'conditional', 'claim_review must not auto-promote');
+    assert.match(passed.hint, /status=proved/);
+
+    const promoted = await harness.call('pnp_lab', {
+      action: 'claim_update', id: 'Mixed', status: 'proved',
+      parts: [
+        { statement: 'formula identity holds', status: 'proved' },
+        { statement: 'min = C(n,2)', status: 'open' },
+      ],
+    }, exec);
+    assert.equal(promoted.ok, true, promoted.text);
+    assert.equal(promoted.claim.status, 'proved');
+
+    const downgradeBlocked = await harness.call('pnp_lab', {
+      action: 'claim_review', id: 'Mixed', review: { status: 'failed', reviewer: 'reviewer-a' },
+    }, exec);
+    assert.equal(downgradeBlocked.ok, false);
+    assert.equal(downgradeBlocked.error, 'PNP_REVIEW_REQUIRED');
+
+    const pending = await harness.call('pnp_lab', {
+      action: 'claim_add', id: 'Pending', statement: 'pending review', status: 'conditional', review: { status: 'pending' },
+    }, exec);
+    assert.equal(pending.ok, true, pending.text);
+
+    const needs = await harness.call('pnp_lab', { action: 'claim_list', needsReview: true }, exec);
+    assert.equal(needs.ok, true);
+    assert.deepEqual(needs.claims.map((claim) => claim.id), ['Pending']);
+    assert.equal(needs.claims[0].reviewState, 'pending');
+    assert.equal(needs.claims[0].needsReview, true);
+
+    const passedList = await harness.call('pnp_lab', { action: 'claim_list', reviewStatus: 'passed' }, exec);
+    assert.deepEqual(passedList.claims.map((claim) => claim.id), ['Mixed']);
+    const failedList = await harness.call('pnp_lab', { action: 'claim_list', reviewStatus: 'failed' }, exec);
+    assert.equal(failedList.count, 0);
+
+    const report = await harness.call('pnp_lab', { action: 'claim_report', target: 'Mixed' }, exec);
+    assert.equal(report.ok, true);
+    assert.deepEqual(report.unreviewedProved, []);
+    const status = await harness.call('pnp_lab', { action: 'status' }, exec);
+    assert.equal(status.claims, 3);
+    assert.equal(status.unreviewedProved, 0);
+    assert.equal(status.needsReview, 1);
+
+    const saved = JSON.parse(readFileSync(join(ws, '.pnp-lab', 'claims.json'), 'utf8'));
+    assert.equal(saved.version, 1);
+    assert.equal(saved.claims.Mixed.review.corrections[0], 'corrected count 15/63 -> 10/58');
+
+    const badReviewFilter = await harness.call('pnp_lab', { action: 'claim_list', reviewStatus: 'bogus' }, exec);
+    assert.equal(badReviewFilter.ok, false);
+    const badPart = await harness.call('pnp_lab', {
+      action: 'claim_update', id: 'Mixed', parts: [{ statement: 'x', status: 'proved', extra: 1 }],
+    }, exec);
+    assert.equal(badPart.ok, false);
+    assert.equal(badPart.error, 'PNP_INVALID_INPUT');
+    const badReview = await harness.call('pnp_lab', {
+      action: 'claim_review', id: 'Mixed', review: { status: 'bogus' },
+    }, exec);
+    assert.equal(badReview.ok, false);
+    assert.equal(badReview.error, 'PNP_INVALID_INPUT');
+    const badScripts = await harness.call('pnp_lab', {
+      action: 'claim_update', id: 'Mixed', scripts: ['ok', 'bad\u0001path'],
+    }, exec);
+    assert.equal(badScripts.ok, false);
+    assert.equal(badScripts.error, 'PNP_INVALID_INPUT');
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+});
+
 test('pnp_lab reads legacy v1 ledgers and fails closed on corrupt or unsafe stores', async () => {
   const harness = makePnpHarness();
   const ws = workspace();
@@ -150,16 +274,29 @@ test('pnp_lab reads legacy v1 ledgers and fails closed on corrupt or unsafe stor
       claims: {
         P_ne_NP: { id: 'P_ne_NP', statement: 'P is not NP', status: 'open' },
         Old_Claim: { id: 'Old_Claim', statement: 'old claim', status: 'external', notes: 'kept', updatedAt: '2026-12-30T00:00:00Z' },
+        Legacy_Proved: { id: 'Legacy_Proved', statement: 'legacy proved claim', status: 'proved', notes: 'imported without review' },
       },
       links: [{ from: 'Old_Claim', to: 'P_ne_NP', relation: 'implies' }],
     }), 'utf8');
     const listed = await harness.call('pnp_lab', { action: 'claim_list' }, execFor(ws));
     assert.equal(listed.ok, true, listed.text);
-    assert.equal(listed.count, 2);
+    assert.equal(listed.count, 3);
     assert.equal(listed.claims.find((claim) => claim.id === 'P_ne_NP').notes, '');
+    const needs = await harness.call('pnp_lab', { action: 'claim_list', needsReview: true }, execFor(ws));
+    assert.deepEqual(needs.claims.map((claim) => claim.id), ['Legacy_Proved']);
     const report = await harness.call('pnp_lab', { action: 'claim_report' }, execFor(ws));
     assert.equal(report.ok, true);
     assert.ok(report.allImpliers.some((entry) => entry.id === 'Old_Claim'));
+    assert.deepEqual(report.unreviewedProved, ['Legacy_Proved']);
+    const legacyEdit = await harness.call('pnp_lab', {
+      action: 'claim_update', id: 'Legacy_Proved', notes: 'notes may be edited without re-proving',
+    }, execFor(ws));
+    assert.equal(legacyEdit.ok, true, legacyEdit.text);
+    const legacyReaffirm = await harness.call('pnp_lab', {
+      action: 'claim_update', id: 'Legacy_Proved', status: 'proved',
+    }, execFor(ws));
+    assert.equal(legacyReaffirm.ok, false);
+    assert.equal(legacyReaffirm.error, 'PNP_REVIEW_REQUIRED');
 
     const corrupt = '{broken';
     writeFileSync(ledgerPath, corrupt, 'utf8');

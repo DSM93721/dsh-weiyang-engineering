@@ -12,13 +12,13 @@ description: 未央循环的按需操作手册：布势、探针选择、区间�
 - `weiyang`：未央探究内核，18 个 ops；先 `weiyang{op:"map"}`。
 - `weiyang_taihe`：原太和 0.9.0 的 20 个领域/流程 ops（`frame`、`evidence`、`test`、`council`、`clarify`、`incident`、`archive`、`design`、`reflect`、`act.plan`、`act.review`、`path.*`）；先 `weiyang_taihe{op:"map"}`。字段、闸门与自报边界沿用太和原语义。
 - `weiyang_check`：19 项确定性核验。太和继承的 `math:*`、`logic:*`、`cipher:substitution`、`cite:check`、`code:check`、`claim:gate`、`risk:audit`、`team:plan`、`inference:check`、`change:*` 与未央 `bayes:update`、`calibration:score` 共用单/批量接口；不要用它证明输入或结论真实。
-- `weiyang_verify`：把布势/证据/测试/审阅/复核落成可执行验证计划；`map`/`example` 查字段与示例，`validate` 先校验，`run` 执行。计划字段为 `name/claim/scope/criteria/evidence/checks/reviews`，检查种类为 `check/pnp-lfp/pnp-circuit/command/custom`，每项显式 `expect` 断言；报告为 `passed/failed/blocked`。`command` 只有显式 `allowCommands:true` 才运行，无沙箱；审阅只是自报标签，`passed` 只覆盖计划声明的形式闸门。
-- `weiyang_method`：历史工程哲学方法台；`map` 查 20 张方法卡/阶段/审计字段，`explain` 看一站，`select`/`brief` 由 situation/stage 选方法并生成紧凑语言，`audit` 只检查结构字段是否写出。方法卡是设计性转译，不是原典校勘或真理裁决；`methods` 可显式覆盖关键词择选，未知 ID 会被拒绝。
-- 自动环境反馈层（不是工具，无需调用）：仅在 `preset=weiyang` 下，宿主会在每步自动注入一段面向模型的 `key=value` 快照：`[ENV]`/`turn`/`ctx`/`window`/`usage` 基础层；有数据时按效用优先级附 `fb`（本轮/上轮工具失败与异常结束）、`plan`、`jobs`、`goal`、`ws`（大变更只报计数）、`team`、`sub`，受独立可选预算和总长度约束。`note` 说明它是宿主注入的近似观测，不是模型自省或账单；不读取隐藏思维链；缺项不猜测；默认不覆盖子代理。若快照缺席，不要在回答里假装看到了数字；需要精确值或实际验证时仍用工具/检查。
+- `weiyang_verify`：把布势/证据/测试/审阅/复核落成可执行验证计划；`map`/`example` 查字段与示例（`variant:"numeric-repro"` 为复跑对账模板），`validate` 先校验，`run` 执行。计划字段为 `name/claim/scope/criteria/evidence/checks/reviews`，检查种类为 `check/pnp-lfp/pnp-circuit/command/custom`，每项显式 `expect` 断言；报告为 `passed/failed/blocked`。`command` 只有显式 `allowCommands:true` 才运行，无沙箱；其结果含全量 `stdoutSha256`/`stdoutBytes`（不受 16 KiB 截断影响），可用 `expect` 断言；审阅只是自报标签，`passed` 只覆盖计划声明的形式闸门。
+- `weiyang_method`：方法台；`map` 查 26 张方法卡（20 张历史 + 6 张实践来源）/阶段/审计字段，`explain` 看一站，`select`/`brief` 由 situation/stage 选方法并生成紧凑语言，`audit` 只检查结构字段是否写出。方法卡是设计性转译，不是原典校勘或真理裁决；`methods` 可显式覆盖关键词择选，未知 ID 会被拒绝。完整卡片正文是外置按需清单：0.14.0 起工程包 `weiyang-env-context` 注册静态 `weiyang:method-habits`（默认开启、仅 `preset=weiyang`、非强制），每会话给一段精简“方法习惯”摘要并列出 6 张实践卡 id；卡片正文仍需调用本工具才进入上下文。`dsh-weiyang` 的 persona/genome 未改。
+- 自动环境反馈层（不是工具，无需调用）：仅在 `preset=weiyang` 下，宿主会在每步自动注入一段面向模型的 `key=value` 快照：`[ENV]`/`turn`/`ctx`/`window`/`usage`/`hw` 基础层（`hw=cpu<N>t/ram<X>G` 是模块加载时缓存的粗粒度线程数/总内存提示，不是性能基准）；有数据时按效用优先级附 `fb`（本轮/上轮工具失败与异常结束）、`plan`、`jobs`、`goal`、`ws`（大变更只报计数）、`team`、`sub`，受独立可选预算和总长度约束。`note` 说明它是宿主注入的近似观测，不是模型自省或账单；不读取隐藏思维链；缺项不猜测；默认不覆盖子代理。若快照缺席，不要在回答里假装看到了数字；需要精确值或实际验证时仍用工具/检查。
 - 免疫疤痕反射（0.10.0，不是工具，宿主侧）：`weiyang-immune` 只在 `preset=weiyang` 的会话内记录 DSH `isError` 的工具结果。同一工具以完全相同参数失败达到阈值后，下一次相同调用会被宿主拒绝（`WEIYANG_SCAR_BLOCKED`）；参数变化不命中，成功会清除。疤痕只在内存、默认 1 小时 TTL，不跨重启。需要查看或豁免时用 `weiyang_scar{op:"status"}` / `forgive`（`args` 只给 `all`/`id`/`tool` 之一）；不要把它当错误根因验证，也不要原样重试同一失败调用。
 - 编码循环（0.9.0）：`weiyang_verify{op:"discover", cwd}` 只读识别项目检查；`weiyang_verify{op:"gate", checks:["test"], cwd, allowCommands:true}` 单次运行并返回紧凑 PASS/FAIL 与失败 tail（通过项无输出）。`gate` 需要显式 `allowCommands:true`，PASS 只表示所列命令在超时前退出 0；不证明代码正确或测试充分。快速语法检查用 `weiyang_check{op:"code:check"}`；正式验收再写完整 `weiyang_verify` 计划。
 - `weiyang_gist`：本地有据抽取压缩；预算不足返回 `complete:false`，不是生成式摘要。
-- `pnp_lab` / `pnp_lfp` / `pnp_circuit`：0.3.0 迁入的 P/NP 有限实验台。`pnp_lab` 记录主张、蕴含/等价/矛盾链接与障碍提醒；`pnp_lfp` 求正 Datalog 最小不动点；`pnp_circuit` 做 NAND 公式/DAG、ANF、统计与 small permanent。它们依次用 `help`/`examples` 查动作；路径不是证明，有限模型不是渐近下界，正 Datalog 不是完整 FO(LFP)。
+- `pnp_lab` / `pnp_lfp` / `pnp_circuit`：0.3.0 迁入的 P/NP 有限实验台。`pnp_lab` 记录主张、蕴含/等价/矛盾链接与障碍提醒；0.14.0 起 claim 可带 `parts`（子主张各自 status）、`review`（逐项 verdict + corrections）与 `scripts`，用 `claim_review{id, review}` 记录复核（不改状态）；`status=proved`（claim 或任一 part）需 `review.status=passed` 或 `userApproved:true`，否则 `PNP_REVIEW_REQUIRED`；`claim_list` 可按 `reviewStatus`/`needsReview` 过滤；复核与 userApproved 都是自报标签。`pnp_lfp` 求正 Datalog 最小不动点；`pnp_circuit` 做 NAND 公式/DAG、ANF、统计与 small permanent。它们依次用 `help`/`examples` 查动作；路径不是证明，有限模型不是渐近下界，正 Datalog 不是完整 FO(LFP)。
 
 太和的深度领域记录（事故未遂、档案密文、工程选项与 `bio`、概念澄清、自省经权、行动复核、实践路径）不再需要额外安装太和；用 `weiyang_taihe`。旧台账在 `.dsh/taihe/sessions`，同 session id 可读；不自动迁入 `.dsh/weiyang/ledger.json`。删除太和插件前先备份旧台账（若要保留）。
 
@@ -32,6 +32,9 @@ description: 未央循环的按需操作手册：布势、探针选择、区间�
 4. 需要人工判断时写 `reviews` 的 `approve`/`reject`/`abstain`，但承认它是自报标签，不是独立背签；
 5. 需要运行测试或命令时，用 `command` 检查，并且只在显式 `allowCommands:true`/`--allow-commands` 下运行；先读命令，确认无凭据、无越界写入；
 6. 检查报告：required 项全通过才是 `passed`；任一 required 失败为 `failed`；命令未授权、审阅弃权、处理器缺失等未验证项为 `blocked`。
+7. 复跑对账：`command` 结果带全量 `stdoutSha256`/`stdoutBytes`；把记录的期望输出哈希写进 `expect`，输出变了就 `failed`（可用 `weiyang_verify{op:"example", variant:"numeric-repro"}` 看模板）。哈希相等只表示字节相同，不证明脚本逻辑或数值为真。
+
+数值/脚本复核的三个习惯（来自 22 轮本地研究；是倾向，不是强制流程）：①关键数值至少用第二个独立实现复算，小输入全枚举对拍，特别查位序、掩码与边界；②报极值前先看全分布，别让过滤条件或上限把“没看到”当成“不存在”；③有限 w 的检查只写成有限范围，渐近改进/下界要另给极限论证；写“否定”前先分清对象是单个候选、子类还是全家族。完整卡片见 `weiyang_method{op:"brief", situation:"数值复核"}`，相关 id：`dual-implementation-recompute`、`bit-layout-audit`、`unfiltered-enumeration`、`finite-vs-asymptotic`、`scope-implication-audit`、`review-correction-loop`。
 
 Node API/CLI 使用同一计划：`@dsm93721/dsh-weiyang-engineering/verify` 与 `weiyang-verify`。`passed` 仍未证明计划外主张，也不验证证据真实性或审阅者独立性。
 
@@ -39,7 +42,7 @@ Node API/CLI 使用同一计划：`@dsm93721/dsh-weiyang-engineering/verify` 与
 
 当一个问题需要判断框架、但当轮不该重写一整篇方法论时：
 
-1. `weiyang_method{op:"map"}` 看 20 张方法卡和 ID；
+1. `weiyang_method{op:"map"}` 看 26 张方法卡和 ID；
 2. `weiyang_method{op:"brief", situation:"...", stage:"probe"}` 取回 `text`：一句话、方法原语、先问、动作、守卫、下一步和已有工具落点；
 3. 只把 `text` 里的问题与动作当作待检验项；需要换框架时用 `methods` 显式指定；
 4. 主张需要结构自检时，用 `weiyang_method{op:"audit", claim:"...", methods:[...]}` 补齐缺失字段；`ready` 只是结构齐全，不是“已证明”；

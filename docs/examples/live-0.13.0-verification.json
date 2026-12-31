@@ -1,0 +1,40 @@
+{
+  "version": "0.13.0",
+  "date": "2026-12-31",
+  "scope": "weiyang-env-context coarse hardware hint (hw=)",
+  "method": "plugin_manager set_bundle(@dsm93721/dsh-weiyang-engineering, enabled:true) -> application:applied (HMR); next model step runtime-context snapshot inspected",
+  "evidence": {
+    "set_bundle": {
+      "stage": "enable",
+      "enabled": true,
+      "changed": false,
+      "application": "applied",
+      "warnings": []
+    },
+    "env_snapshot_before_reload": {
+      "lines": [
+        "[ENV] preset=weiyang route=deepseek-official/deepseek-flash",
+        "turn=17 ctx=10-20% window=1M usage=in59M/out530k",
+        "note=host-injected; tokenMeter est/last (banded); not billing; omitted=unknown"
+      ],
+      "hw_field_present": false
+    },
+    "env_snapshot_after_reload": {
+      "lines": [
+        "[ENV] preset=weiyang route=deepseek-official/deepseek-flash",
+        "turn=17 ctx=10-20% window=1M usage=in59M/out530k hw=cpu8t/ram7.8G",
+        "note=host-injected; tokenMeter est/last (banded); not billing; omitted=unknown"
+      ],
+      "hw_field_present": true,
+      "hw_value": "cpu8t/ram7.8G",
+      "privacy": "thread count and total RAM only; no CPU model, hostname, OS build, load or free memory; session goal title and team counts omitted during publication sanitization"
+    }
+  },
+  "local_self_report": true,
+  "caveats": [
+    "This is a local self-report of one live reload and one snapshot reading, not independent verification.",
+    "hw= is a coarse capacity proxy cached at module load, not a performance benchmark; free memory and load are not measured.",
+    "Unit tests cover formatHardware/detectHardware, snapshot shape, privacy bounds and hardware:false; see test/env-context.test.mjs."
+  ],
+  "sanitization": "Publication copy: session goal text and team counts removed; hardware hint kept as the coarse, documented privacy-bounded value this example demonstrates."
+}

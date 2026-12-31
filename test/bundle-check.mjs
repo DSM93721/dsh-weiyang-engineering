@@ -17,7 +17,7 @@ const anchor = [process.env.DSH_INSTALL_DIR || '', exeAnchor].find((candidate) =
 }) || '';
 
 check('manifest-name', manifest.name === '@dsm93721/dsh-weiyang-engineering', manifest.name);
-check('manifest-version', manifest.version === '0.12.0', manifest.version);
+check('manifest-version', manifest.version === '0.14.0', manifest.version);
 check('manifest-bundle-patch', manifest.dsh?.bundle?.patch === './cordis.patch.yml', manifest.dsh?.bundle?.patch);
 check('manifest-engines-dsh', typeof manifest.engines?.dsh === 'string' && manifest.engines.dsh.includes('0.4.0-rc.2'), manifest.engines?.dsh);
 check('zero-custom-dependencies', !manifest.dependencies && !manifest.optionalDependencies && !manifest.peerDependencies, 'no dependencies/optionalDependencies/peerDependencies');
@@ -99,6 +99,8 @@ if (!anchor) {
       check('env-context-preset-link', rows['weiyang-env-context']?.config?.presets?.includes('weiyang') && rows['weiyang-env-context']?.config?.includeSubagents === false, 'preset weiyang, no subagents');
       check('env-context-sensors', rows['weiyang-env-context']?.config?.sensors?.includes('goal') && rows['weiyang-env-context']?.config?.sensors?.includes('feedback') && rows['weiyang-env-context']?.config?.workspaceFiles === 2, 'goal..feedback sensors, 2 workspace files');
       check('env-context-budget', rows['weiyang-env-context']?.config?.optionalBudget === 220 && rows['weiyang-env-context']?.config?.maxChars === 480 && rows['weiyang-env-context']?.config?.workspaceListThreshold === 5, 'optionalBudget 220, maxChars 480, threshold 5');
+      check('env-context-hardware', rows['weiyang-env-context']?.config?.hardware === true, 'coarse hw profile enabled');
+      check('env-context-method-habits', rows['weiyang-env-context']?.config?.methodHabits === true, 'static method-habits context enabled');
       check('metabolism-config', rows['weiyang-metabolism']?.config?.enabled === true && rows['weiyang-metabolism']?.config?.presets?.includes('weiyang') && rows['weiyang-metabolism']?.config?.includeSubagents === false && Object.keys(rows['weiyang-metabolism']?.config || {}).sort().join(',') === 'enabled,includeSubagents,presets', 'observe-only row: enabled, presets weiyang, no subagents; no quota keys');
       check('immune-config', rows['weiyang-immune']?.config?.enabled === true && rows['weiyang-immune']?.config?.mode === 'enforce' && rows['weiyang-immune']?.config?.strikeThreshold === 2 && rows['weiyang-immune']?.config?.presets?.includes('weiyang') && rows['weiyang-immune']?.config?.includeSubagents === false, 'enforce, threshold 2, preset weiyang, no subagents');
       check('no-agent-preset-row', !inserts.some((row) => row.id.startsWith('preset-') || row.name === '@deepseek-ai/dsh-agent-preset'), 'no agent-preset row inserted');

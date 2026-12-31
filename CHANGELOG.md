@@ -1,5 +1,22 @@
 # 变更记录
 
+## 0.14.0 — 2026-12-31
+
+- 方法台 `weiyang_method` 新增 6 张**实践来源**方法卡（共 26 张：20 张历史 + 6 张实践）：`dual-implementation-recompute`（双实现复算/对拍）、`bit-layout-audit`（位编码、掩码与边界审计）、`unfiltered-enumeration`（枚举全分布，先全集再极值）、`finite-vs-asymptotic`（有限 w 与渐近分开）、`scope-implication-audit`（候选/家族、充分/必要、猜想/已证）、`review-correction-loop`（逐项 verdict + 反例 + 精确替换 + 台账回写）。来源为本会话 22 轮 P/NP 研究的本地复核记录（`era`/`source` 已标明本地实践），不是历史原典，也未做效果验证。
+- `pnp_lab` 增加结构化字段与复核闸门（v1 台账向后兼容，新字段均可选）：claim 可带 `parts`（最多 30 条子主张，各自 status/note）、`review`（`status: none|pending|partial|passed|failed`、reviewer/date/summary/items[{name,verdict,note}]/corrections[]）、`scripts`（最多 20 条路径，仅记录不执行）与 `userApproved`（布尔）。新增 `claim_review{id, review}`：只记录复核，不自动改 claim 状态。写入结果若 `status=proved` 或任一 `parts[].status=proved`，且没有 `review.status=passed` 也没有 `userApproved:true`，返回 `PNP_REVIEW_REQUIRED` 并拒绝写入；已 proved 的 claim 把 review 改为非 passed 同样被拒（需先降级）。旧 v1 台账中无 review 的 proved claim 仍可读、可改 notes，但显式重写 `status=proved` 会触发闸门。`claim_list` 新增 `reviewStatus`/`needsReview` 过滤并附 `reviewState`/`needsReview`；`status` 增加 `unreviewedProved`/`needsReview` 计数；`claim_report` 增加 `unreviewedProved`。复核与用户批准都是自报标签，不是独立验证。
+- `weiyang_verify` 的 `command` 检查结果新增 `stdoutSha256`/`stderrSha256` 与 `stdoutBytes`/`stderrBytes`：对完整字节流计算（不受 16 KiB 捕获截断影响），可在 `expect` 中断言，用于“复跑与记录输出对账”。`example` 新增 `variant:"numeric-repro"` 模板（`docs/examples/verify-plan-numeric-repro.json`：打印固定 stdout 并断言 exitCode/stdout/stdoutSha256/stdoutBytes/未截断）；`variant` 仅允许用于 `example`。哈希相等只表示输出字节相同，不证明脚本逻辑或数值为真。
+- “默认知识”落点（本包内）：`weiyang-env-context` 新增第二个 `ctx.systemPrompt.context()` 注册 `weiyang:method-habits`（`order:235`、`required:false`、`interpolate:false`），在新增布尔配置 `methodHabits:true`（默认，可设 `false` 关闭）时，按与 `weiyang:env` 相同的预设/子代理过滤输出一段静态“方法习惯”摘要（导出常量 `METHOD_HABITS_TEXT`，约 430 字符）。文本是第一人称倾向（“我倾向/先问”），明确“不是流程约束，可自由取舍；不限制推理路径”，只列 6 张实践卡 id 与按需入口 `weiyang_method{op:"brief"}`/`explain`；不调用工具、不强制流程、不新增代码能力、不改权限。这是宿主注入的每会话可见背景提示，不是权重内化；完整卡正文仍需调用 `weiyang_method`。未修改另一包 `@dsm93721/dsh-weiyang` 的 persona、genome 或表观状态。
+- 文档同步：README、FEATURES、DETAIL、METHODS、TESTING、CHANGELOG、weiyang-playbook SKILL、locale、package 描述与 CHANGELOG；版本号 0.13.0 → 0.14.0。补丁仍为六行，不注册/修改 agent 预设，不改默认预设/模型。
+- 测试：`node:test` **167 passed / 0 failed**（新增 pnp_lab 复核闸门/旧台账兼容用例、verify numeric-repro/完整流哈希用例、方法卡 26 张与实践卡可选性用例、工具 variant 校验用例、env-context 方法习惯注册/过滤/关闭/非强制措辞用例）；三个 registration-smoke 通过；Electron Node 下 `bundle-check.mjs` **46 passed / 0 failed / 0 skipped**（新增 `env-context-method-habits` 检查）。0.14.0 尚未做在线重载核对（安装/重载由用户决定）。
+
+## 0.13.0 — 2026-12-31
+
+- 环境反馈层 `weiyang-env-context` 新增粗粒度硬件容量提示：基础层第二行追加 `hw=cpu<N>t/ram<X>G`（逻辑线程数 + 总内存，GiB 0.1 精度）。由 Node `os.availableParallelism()`（回退 `os.cpus().length`）与 `os.totalmem()` 在模块加载时读取一次并缓存，每次快照只拼接字符串；不 spawn 子进程、不调用 WMI/PowerShell、不做基准测试、不写盘。
+- 隐私边界：只导出逻辑线程数与四舍五入后的总内存；不读取或注入 CPU 型号、主机名、系统版本、负载、空闲内存、GPU 或任何序列号；配置新增 `hardware`（布尔，默认 `true`），设为 `false` 或读取失败时省略 `hw=` 字段。
+- 测试：`test/env-context.test.mjs` 增加 `formatHardware`/`detectHardware`/快照格式/隐私（无型号与主机名）/`hardware:false` 用例；原 `maxChars` 预算用例因基础层增加约 17 字符由 210 调到 230。`bundle-check.mjs` 增加 `env-context-hardware` 检查。全量 `node:test` **162 passed / 0 failed**；Electron Node 下 `bundle-check.mjs` **45 passed / 0 failed / 0 skipped**；三个 registration-smoke 通过。
+- 文档同步：README、FEATURES、DETAIL、TESTING、SKILL、locale、package 描述与 CHANGELOG；补丁 `weiyang-env-context` 配置显式加 `hardware: true`。版本号 0.12.0 → 0.13.0。
+- 在线核对：见 `docs/examples/live-0.13.0-verification.json`；工程包重载后当前 `preset=weiyang` 会话的 `[ENV]` 第二行出现 `hw=cpu8t/ram7.8G`（本机读数）。该记录是本地自报，不是独立验证或性能基准。
+
 ## 0.12.0 — 2026-12-31
 
 - 新增 Host 行 `weiyang-metabolism`（`./lib/metabolism-host.js`，导出 `./metabolism-host`）与运行时上下文 `weiyang:metabolism`（order 240，`required:false`）：observe-only 在线代谢观测。读取 `tokenMeter.contextPressure`（`projectedTokens`，否则 `pressureTokens`）与 `sessionProjections` 的 `tokenUsage` 累计量；相邻累计量之差作为 `observedTokens`（`uncachedInputTokens + cacheReadTokens + cacheWriteTokens + outputTokens`）；按 `provider/model/preset/contextWindow` 分组。首条观测只建立用量基线（`n=0`），仅新的累计用量才更新后验；同一组装点重复调用返回缓存行，不重复推进估计或滞回；路由/窗口改变开始新组并重置用量基线。

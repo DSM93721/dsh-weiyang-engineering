@@ -36,6 +36,8 @@
         usageBand: 10000
         maxChars: 480
         optionalBudget: 220
+        hardware: true
+        methodHabits: true
         sensors:
           - goal
           - plan
