@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "未央识神",
-    "description": "DeepSeek Harness 的工程工具插件：确定性计算与核验、可执行验证计划 + 项目检查发现与紧凑 PASS/FAIL 项目闸门（weiyang_verify + Node API/CLI；0.14.0 起 command 结果含全量 stdoutSha256/stdoutBytes，example 支持 numeric-repro 复跑对账模板）、方法台（weiyang_method，26 张卡：20 张历史 + 6 张实践来源）、面向未央演化预设的模型可读 key=value、效用排序与预算化事件驱动自动环境反馈层（weiyang-env-context：路由、压力、模块加载时缓存的粗粒度硬件提示 hw=（逻辑线程数/总内存，不含型号/主机名）、目标/计划/后台任务/团队/子代理状态、工作区变化与工具反馈）、会话级免疫疤痕反射（weiyang-immune/weiyang_scar：同一工具+完全相同参数重复失败后阻断下一次）、纯在线贝叶斯代谢估计模块与 observe-only 代谢 Host 行（./metabolism 与 weiyang-metabolism：动态区间与下限，只注入、不阻断、不持久化）、工作区台账、太和兼容领域记录、有据抽取压缩、P/NP 主张图/Datalog/电路实验台（pnp_lab 0.14.0 起支持 parts/review/scripts 与 proved 复核闸门），以及 weiyang-playbook 技能。注册 Host 级工具、自动环境上下文行、observe-only 代谢上下文行与免疫反射行；不注册 agent 预设、不新增模式菜单条目、不修改默认预设或模型，也不注册模型路由；独立于未央元神插件，但在运行时与 `preset=weiyang` 联动。",
+    "description": "DeepSeek Harness 的自动化优先工程插件：保留确定性计算器 weiyang_check（太和 0.9.0 数学/逻辑/引用/代码/主张/风险核验 + 贝叶斯与校准算术）；短期视觉记忆 weiyang_watch 自动登记图片附件引用，默认智能补帧只补已从当前请求消失的最近 1–2 帧、不重注 offloaded，不复制字节、不删 DSH 附件；自动环境快照 weiyang-env-context 注入路由、压力、用量、粗粒度硬件、低频 net= 与目标/计划/任务/团队/子代理/工作区/反馈；observe-only 的贝叶斯代谢行 weiyang-metabolism；会话级免疫疤痕反射 weiyang-immune/weiyang_scar。注册 4 条 Host 行与精简的 weiyang-playbook 技能；不注册 agent 预设、不改默认预设/模型/路由、不写凭据。0.19.0 移除工作区台账、验证计划/CLI、太和领域记录、P/NP 实验台、gist 与独立网络探测工具。",
     "detail": "docs/DETAIL.md"
   }
 }

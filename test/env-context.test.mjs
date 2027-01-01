@@ -66,7 +66,8 @@ function makeHarness(options = {}) {
     },
     ...(options.snapshotEvents ? { snapshotEvents: () => options.snapshotEvents } : {}),
   };
-  const dispose = apply(ctx, options.config || {});
+  // Keep unit tests hermetic; network injection is tested with explicit samples.
+  const dispose = apply(ctx, { network: false, ...(options.config || {}) });
   const emit = (event) => {
     for (const handler of handlers) handler(session, event);
   };
@@ -186,6 +187,13 @@ test('env context config validation is explicit', () => {
     maxChars: 480,
     optionalBudget: 220,
     hardware: true,
+    network: true,
+    networkHost: 'api.deepseek.com',
+    networkPort: 443,
+    networkSamples: 3,
+    networkTimeoutMs: 800,
+    networkGapMs: 120,
+    networkRefreshMs: 60000,
     sensors: [...SENSOR_IDS],
     workspaceFiles: 2,
     workspaceListThreshold: 5,
@@ -198,6 +206,13 @@ test('env context config validation is explicit', () => {
   assert.throws(() => normalizeConfig({ optionalBudget: -1 }), /optionalBudget/);
   assert.throws(() => normalizeConfig({ workspaceListThreshold: 51 }), /workspaceListThreshold/);
   assert.throws(() => normalizeConfig({ hardware: 'yes' }), /hardware/);
+  assert.throws(() => normalizeConfig({ network: 'yes' }), /network/);
+  assert.throws(() => normalizeConfig({ networkHost: 'https://x' }), /networkHost/);
+  assert.throws(() => normalizeConfig({ networkPort: 0 }), /networkPort/);
+  assert.throws(() => normalizeConfig({ networkSamples: 9 }), /networkSamples/);
+  assert.throws(() => normalizeConfig({ networkTimeoutMs: 50 }), /networkTimeoutMs/);
+  assert.throws(() => normalizeConfig({ networkGapMs: 1001 }), /networkGapMs/);
+  assert.throws(() => normalizeConfig({ networkRefreshMs: 1000 }), /networkRefreshMs/);
 });
 
 test('hardware hint is coarse, cached and privacy-bounded', () => {
@@ -252,6 +267,43 @@ test('env snapshot scales large cumulative usage without hiding output', () => {
   const text = harness.contexts[0].text({ session: harness.session });
   assert.match(text, /usage=in58M\/out390k/);
   harness.dispose();
+});
+
+test('network fluctuation is a single compact line in the env snapshot', () => {
+  const ctx = {
+    get(service) {
+      if (service === 'tokenMeter') return { contextPressure: () => ({ pressureTokens: 32000, contextWindow: 200000 }) };
+      return undefined;
+    },
+    agents: { turnBoundaryOf: () => ({ lastTurn: 7 }) },
+  };
+  const session = {
+    header: { agentPreset: 'weiyang' },
+    requestContext: () => ({ provider: 'deepseek-official', model: 'deepseek-flash' }),
+  };
+  const okSample = {
+    host: 'api.deepseek.com', port: 443, samples: 3, okCount: 3,
+    failCount: 0, lossPct: 0, avgRttMs: 42, jitterMs: 6, status: 'ok',
+  };
+  const text = buildEnvSnapshot(ctx, session, { network: true }, createFeedbackState(), okSample);
+  const netLine = text.split('\n').find((line) => line.startsWith('net='));
+  assert.equal(netLine, 'net=ok rtt=42ms jitter=6ms');
+  assert.ok(netLine.length <= 32);
+  assert.ok(text.length < 330);
+
+  const jittery = buildEnvSnapshot(ctx, session, { network: true }, createFeedbackState(), {
+    ...okSample, status: 'jittery', avgRttMs: 65, jitterMs: 41, lossPct: 33, okCount: 2, failCount: 1,
+  });
+  assert.match(jittery, /^net=jittery rtt=65ms jitter=41ms loss=33%$/m);
+
+  const down = buildEnvSnapshot(ctx, session, { network: true }, createFeedbackState(), { status: 'down' });
+  assert.match(down, /^net=down$/m);
+
+  const off = buildEnvSnapshot(ctx, session, { network: false }, createFeedbackState(), okSample);
+  assert.doesNotMatch(off, /^net=/m);
+
+  const missing = buildEnvSnapshot(ctx, session, { network: true }, createFeedbackState(), null);
+  assert.doesNotMatch(missing, /^net=/m);
 });
 
 test('state sensors add compact goal, plan, job, team and subagent awareness', () => {
@@ -315,13 +367,13 @@ test('session events produce compact feedback and workspace digests', () => {
   assert.match(text, /fb=prev:toolErr=1\(last=weiyang_check\); prev:end=error/);
   // A fresh turn resets the current counters; new failures are reported as 本轮.
   harness.emit({ type: 'turn/start', data: { turn: 9 } });
-  harness.emit({ type: 'tool/call', data: { callId: 'c2', name: 'weiyang_method' } });
+  harness.emit({ type: 'tool/call', data: { callId: 'c2', name: 'weiyang_check' } });
   harness.emit({
     type: 'tool/result',
     data: { message: { toolCallId: 'c2', isError: true } },
   });
   text = harness.contexts[0].text({ session: harness.session });
-  assert.match(text, /cur:toolErr=1\(last=weiyang_method\)/);
+  assert.match(text, /cur:toolErr=1\(last=weiyang_check\)/);
   assert.match(text, /prev:toolErr=1\(last=weiyang_check\)/);
   harness.dispose();
 });

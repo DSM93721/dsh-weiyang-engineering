@@ -1,29 +1,37 @@
-# dsh-weiyang-engineering: engineering tools bundle.
-# Inserts three Host tool rows plus an automatic runtime-context row, an
-# observe-only metabolism-context row and a session-local immune-reflex row.
-# Host-level rows are available to sessions under every selected agent preset;
-# weiyang-env-context is filtered by preset id (default: weiyang) and injects a
-# bounded environment snapshot before model requests. Its optional sensors are
-# in-memory reads or event-driven; they are omitted when empty.
-# weiyang-immune observes final tool results and denies an identical call after
-# two failures in the same session; it is in-memory only and exposes
-# weiyang_scar for inspection/forgiveness. This bundle deliberately registers
-# no agent preset, no default preset, no model route, and no row owned by the
-# self-evolution plugin. The PNP row absorbs the former standalone pnp-lab,
-# pnp-lfp-lab and pnp-circuit-lab rows.
+# dsh-weiyang-engineering: automation-first engineering bundle.
+# Inserts four Host rows:
+#   tool-weiyang         -> weiyang_check (stateless calculator) and
+#                           weiyang_watch (short-term visual memory + smart
+#                           rehydration; auto-registers image blocks in tool
+#                           results and user messages as attachment refs only)
+#   weiyang-env-context  -> event-driven key=value environment snapshot under
+#                           preset=weiyang, including low-frequency net= samples
+#   weiyang-metabolism   -> observe-only Bayesian budget/zone line
+#   weiyang-immune       -> session-local scar reflex for identical failing
+#                           tool calls, plus weiyang_scar inspection/forgiveness
+# The bundle deliberately registers no agent preset, no default preset, no
+# model route, and no rows owned by the self-evolution plugin. Removed in
+# 0.19.0: workspace ledger, verification plans/CLI, Taihe domain records,
+# PNP labs, weiyang_gist and the standalone weiyang_net tool.
 
 - insert:
     - id: tool-weiyang
       name: './lib/index.js'
-      config: {}
-
-    - id: tool-weiyang-taihe
-      name: './lib/taihe/index.js'
-      config: {}
-
-    - id: tool-weiyang-pnp
-      name: './lib/pnp/index.js'
-      config: {}
+      config:
+        vision:
+          enabled: true
+          presets:
+            - weiyang
+          includeSubagents: false
+          ttlMs: 300000
+          maxFrames: 12
+          maxBytes: 25165824
+          maxFramesPerResult: 4
+          maxSessions: 32
+          backfillEvents: 300
+          autoInject: true
+          autoInjectFrames: 2
+          autoInjectCooldownMs: 30000
 
     - id: weiyang-env-context
       name: './lib/env-context.js'
@@ -37,6 +45,7 @@
         maxChars: 480
         optionalBudget: 220
         hardware: true
+        network: true
         sensors:
           - goal
           - plan

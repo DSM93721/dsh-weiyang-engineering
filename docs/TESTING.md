@@ -3,10 +3,8 @@
 ## 命令
 
 ```text
-node --test --test-concurrency=4 test/engine.test.mjs test/check.test.mjs test/tools.test.mjs test/concurrency.test.mjs test/verify/runner.test.mjs test/verify/cli.test.mjs test/method/method.test.mjs test/env-context.test.mjs test/immune.test.mjs test/metabolism.test.mjs test/metabolism-host.test.mjs test/taihe/engine.test.mjs test/taihe/verify.test.mjs test/taihe/tools.test.mjs test/taihe/gist.test.mjs test/pnp/lab.test.mjs test/pnp/lfp.test.mjs test/pnp/circuit.test.mjs
+node --test --test-concurrency=4 test/check.test.mjs test/tools.test.mjs test/env-context.test.mjs test/net-probe.test.mjs test/vision.test.mjs test/immune.test.mjs test/metabolism.test.mjs test/metabolism-host.test.mjs test/taihe/verify.test.mjs
 node test/registration-smoke.mjs
-node test/taihe/registration-smoke.mjs
-node test/pnp/registration-smoke.mjs
 node test/bundle-check.mjs
 ```
 
@@ -14,63 +12,41 @@ node test/bundle-check.mjs
 
 ## 覆盖
 
-- 18 个未央 op 的 schema、生命周期、预算、异议、决定、预测、仪器与交接；
-- 已移除的探针优先级方法：`next` 按登记顺序、无 `priority` 输出、旧字段仍可读但不参与计算、`probe.plan` 拒绝旧字段；
-- 19 项核验（17 项太和继承 + 2 项未央）与批量失败处理；
-- 自动验证计划：计划校验/拒绝保留键与无效断言、路径断言操作符、必需检查失败传播到判据、可选检查仅产生 warning、证据文件哈希/越界限制、审阅 approve/reject/abstain、命令未授权阻塞与 `--allow-commands` 执行、非零命令退出、custom 处理器与缺失处理器阻塞、PNP 检查种类、报告/计划哈希；0.14.0 增加 `numeric-repro` 示例（未授权 `blocked`、授权后 `passed`、篡改哈希后 `failed`）、`stdoutSha256` 覆盖完整字节流（输出超过 16 KiB、显示被截断时哈希仍与全文一致）以及 `variant` 只允许用于 `example` 的用例；
-- 编码项目闸门（0.9.0）：`discover` 识别 Node 脚本（test/lint/build，忽略不安全脚本名）与 pytest/Go，且不执行命令；`gate` 在 `allowCommands:false` 时阻塞且不执行，`allowCommands:true` 时单次运行并返回紧凑 passed/failed、退出码与失败 tail；未知 check id、空项目、越出工作区的 cwd、把 gate 字段误用于 run 均拒绝；
-- 工程哲学方法台：26 张方法卡（20 张历史 + 6 张实践来源）/7 家族/10 审计字段的完整性、阶段与关键词择选、显式方法覆盖与未知 ID 拒绝、紧凑 `brief`、只检查结构字段的 `audit`、`explain` 别名、非法输入；新增实践卡可选性测试；注册 smoke 与工具测试覆盖 `weiyang_method`；
-- 自动环境反馈层（0.8.0）：`weiyang:env` 注册参数、默认仅 `weiyang` 预设、子代理过滤、`presets:['*']`/`includeSubagents` 开关、压力与用量桶、用量桶随量级放大、缺 `tokenMeter`/`sessionProjections` 降级、`maxChars`/`optionalBudget`/`enabled`/`sensors`/`workspaceFiles`/`workspaceListThreshold`、非法配置、未呈现字段不猜测；状态传感器（goal/plan/jobs/team/subagents）与事件反馈（tool/call→tool/result、turn/start/end、workspace/changes）分别用假服务和事件序列测试；事件 reducer 对缺字段健壮；可选信号按效用顺序受独立预算与总预算约束；大工作区变化只报计数不列长路径；0.13.0 增加 `hw=` 粗粒度硬件提示（逻辑线程数/总内存）的格式、探测、缓存、隐私边界（不含 CPU 型号/主机名/负载）与 `hardware:false` 开关用例；
-- 免疫疤痕反射（0.10.0）：`tools/result` 观察最终结果、`tools/pre-execute` 阻断；参数规范化（键顺序不影响键）、超长参数跳过；两次相同失败武装后第三次拒绝、参数变化不误伤、成功清除、控制/取消错误不记录；`presets`/`includeSubagents` 过滤；`observe` 只记录；TTL 与 `maxScars` 驱逐；`weiyang_scar` 的 map/status/forgive（all/id/tool 唯一选择、无误伤）；`apply` 注册/清理、禁用时不安装钩子；在线重载后以当前模型重复读取同一缺失文件触发了一次真实阻断；
-- 代谢估计纯模块（0.11.0）：`normalizeMetabolismConfig` 只接受估计/控制设置并拒绝 `floor`/`budgetTokens`/`maxTokens` 等配额键；特征构造与 0–1 限值；零行为先验下的在线权重学习、预测区间收窄与 horizon 标度；首样本只建立基线、后续观测才更新；`floor`/`budget`/`burn` 随状态变化；可选余量区间与超容量报告；缺失信号显式列出；`zone` 恶化立即、改善需连续确认；组间后验独立、窗口变化只重置该组；`formatMetabolismReport` 的 `[META]` 行；
-- 代谢 observe-only Host 行（0.12.0）：Host 行配置只接受 `enabled`/`presets`/`includeSubagents` 并拒绝配额键；注册 `weiyang:metabolism`（order 240、required false、interpolate false）；默认仅 `weiyang`、子代理过滤、`presets:['*']`/`includeSubagents`/`enabled:false`；首条观测只建基线（`n=0`），新的累计用量才使 `n` 递增，同签名的重复组装返回缓存行；路由/窗口改变开新组并重置用量基线；`teamLoad`/`taskLoad`/`errorRate` 的 0–1 特征映射；工具失败/调用事件与轮次重置；`tokenMeter`/`sessionProjections`/agent 缺失时返回空行或显式 `missing`；`[META] observe-only; no-quota; budget=next-step range; …` 渲染；apply 注册/清理；
-- 验证 CLI：`example`/`validate`/`run`、stdin 计划、`--out` 报告、退出码 0/2/3、明确错误输出；
-- 太和兼容 20 ops、旧台账只读、`legacySessionId`；
-- 台账锁、并发写入、幂等、损坏/越界/符号链接拒绝、凭据形态拒绝；
-- 工程插件注册 smoke、补丁插入三个工具行、两个自动上下文行（环境与 observe-only 代谢）与一个免疫反射行、不插入任何 agent 预设行、不修改 `agent-preset-registry`、不与未央演化插件行或旧独立 PNP 行重合（`bundle-check.mjs` 在 loader 可用时检查）；
-- PNP Lab：v1 台账兼容、主张/链接/等价类/环/障碍标记、只读不建目录、损坏台账与符号链接拒绝、危险 ID、并发/跨进程写入不丢已确认记录；0.14.0 增加 `parts`/`review`/`scripts` 与 `claim_review`、`proved` 闸门（claim 或任一 part；无 passed review 且无 `userApproved` 时 `PNP_REVIEW_REQUIRED`）、旧 v1 proved claim 可读与改 notes 但重写 `proved` 被拒、`reviewStatus`/`needsReview` 过滤与 `unreviewedProved` 报告的用例；
-- PNP LFP：正 Datalog 可达性与成员查询、`examples`/`help`、域/常量/括号/变量/安全规则错误、schema 边界；
-- PNP Circuit：XOR 的公式 5 门 vs DAG 4 门、n=8 ANF、n=1–3 公式分布、permanent/determinant、安全整数溢出拒绝、非法真值表/矩阵；
-- PNP 注册 smoke（3 工具、无工作区只读动作、资源释放）；
-- 工程工具注册 smoke 现在覆盖 5 个工具（含 `weiyang_verify` 的 example/run 与 `weiyang_method` 的 map/brief）；自动环境反馈层、代谢 observe-only 层与免疫层由独立单元测试覆盖；免疫层另注册工具 `weiyang_scar`，代谢行不注册工具。
-- 方法习惯静态化（0.15.0）：`weiyang-env-context` 只注册 `weiyang:env`，不再注册 `weiyang:method-habits`，`normalizeConfig` 无 `methodHabits` 键；`METHOD_HABITS_TEXT` 从 `lib/method` 导出，并出现在 `weiyang_method` 的静态工具描述、`map` 的 `view.habits` 与 `【静态方法习惯】` 段；文本含 6 张实践卡 id，含“不是流程约束/可自由取舍/不限制推理路径”，且不出现“必须/禁止/强制调用/tool_choice”；`weiyang:env` 的 `maxChars`/`optionalBudget` 行为不变。
+- **`weiyang_check` 计算器**：`check.test.mjs` 覆盖 `bayes:update`、`calibration:score`、坏形状/范围与批量失败；`test/taihe/verify.test.mjs` 覆盖 17 项继承核验（精确算术/统计/单位/哈希/日期、逻辑与三段论、密码替换、引用核对、代码检查、claim gate、风险审计、团队规模、`inference:check`、change 透镜/差异、VERIFY_OPS 列表与未知 op）。`inference:check` 用例覆盖 wellFormed、反例计数、负例 witness、缺失/同一项等 defects。
+- **`weiyang_watch` 与视觉自动化**：`vision.test.mjs` 覆盖配置默认值与非法值、image 块提取、捕获/去重/`maxFrames`/`maxFramesPerResult`/`maxBytes`/TTL 驱逐、日志回填与 `clear`、预设/子代理/禁用过滤、智能补帧只注入缺失的最近帧、不重注 active/offloaded、帧数与冷却上限及无 agent 降级；`tools.test.mjs` 覆盖注册面（仅 `weiyang_check`、`weiyang_watch`）、check 单次/批量/坏输入、watch 的 `map/status/watch/clear` 与渲染，以及 `tools/result` + `session/event` → 微任务 → `agent.inject` 的调度路径。
+- **自动环境层**：`env-context.test.mjs` 覆盖 `weiyang:env` 注册参数、默认仅 `weiyang`、子代理过滤、`enabled`/`presets`/`includeSubagents`、压力/用量桶与缩放、`maxChars`/`optionalBudget`/`sensors`/`workspaceFiles`/`workspaceListThreshold`、缺服务降级与 `omitted=unknown`、粗粒度 `hw=` 的格式/缓存/隐私边界/关闭开关、`net=` 单行注入与 `network:false`/无样本时不出现、状态传感器（goal/plan/jobs/team/subagents）、事件反馈（tool call/result、turn、workspace/changes）与 reducer 健壮性、大工作区变化只报计数。
+- **网络模块**：`net-probe.test.mjs` 覆盖 `normalizeNetOptions` 默认值与 host/port/samples/timeout/gap/refresh 边界、`probeNetwork` 的稳定/抖动丢包/慢/离线汇总阈值、`formatNetLine`/`formatNetSummary`、`createNetMonitor` 缓存、定时器 unref 与 dispose。0.19.0 已删除独立 `weiyang_net` 工具，因此不再有工具 map/probe/status 用例；`./net-probe` 模块与自动 `net=` 行保留。
+- **免疫层**：`immune.test.mjs` 覆盖最终结果观察、`tools/pre-execute` 阻断、参数规范化与超长参数跳过、两次相同失败后拒绝、成功清除、参数变化不误伤、控制/取消错误不记录、预设/子代理过滤、`observe` 模式、TTL/容量驱逐、`weiyang_scar` 的 map/status/forgive 与清理。
+- **代谢层**：`metabolism.test.mjs` 覆盖配置拒绝配额键、特征归一化、零行为先验学习、预测区间、首样本基线、floor/budget/zone、缺失信号显式报告、恶化立即与恢复确认、组独立与窗口重置；`metabolism-host.test.mjs` 覆盖行配置严格白名单、`weiyang:metabolism` 注册参数与缓存、仅新累计用量更新、路由/窗口切组、`teamLoad`/`taskLoad`/`errorRate` 映射、缺服务降级与 `[META]` 渲染。
+- **注册与打包**：`registration-smoke.mjs` 断言 `inject=['tools']`、仅注册 `weiyang_check`/`weiyang_watch`、19 op 枚举、check 与 watch map/渲染、clean disposal。`bundle-check.mjs` 断言 4 条 Host 行、白名单行、默认配置、无 agent 预设/registry 默认/演化插件/旧 PNP 行、已删除模块与导出/CLI 不存在、运行时无第三方 import、locale/detail 元数据、技能 frontmatter 且不包含被删工具名。
 
-当前结果：工作区 Node v26.15.0 下 `node:test` **167 passed / 0 failed**（`--test-concurrency=4`；0.15.0 全量通过）。三个 registration-smoke 通过（工程 5 工具、太和 1 工具 20 ops、PNP 3 工具）；在 DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs` **46 passed / 0 failed / 0 skipped**（补丁为六行，无 agent 预设行；`env-context-no-method-habits` 检查通过）。0.11.0 首轮曾出现 1 次既有跨进程锁测试偶发失败，后续重跑通过、锁实现未改；见下文“未测”。
+## 当前结果
 
-迁移后的在线只读与计算核对记录见 [examples/live-0.3.0-verification.json](examples/live-0.3.0-verification.json)；该记录是本地自报快照，不替代上表测试，也不构成 P vs NP 结论。
+- 工作区 Node v26.15.0：`node:test` **73 passed / 0 failed**（9 个测试文件，`--test-concurrency=4`）。
+- `registration-smoke.mjs`：通过（2 个工具，clean disposal）。
+- DSH 0.4.0-rc.2 的 Electron Node 下 `bundle-check.mjs`：**52 passed / 0 failed / 0 skipped**（四条 Host 行）。
+- 同工作区 `@dsm93721/dsh-weiyang`：34 项 `node:test` 通过；Electron Node 下 `split-check.mjs` **10 passed / 0 failed / 0 skipped**（行/工具/预设不重合，工程侧为 4 行/3 个工具）。
+- 普通 Node 下运行 `bundle-check.mjs` 时 loader 层为 SKIP（31 passed / 0 failed / 1 skipped），这是预期；完整补丁解析结果以上述 Electron Node 行为准。
 
-0.4.0 的在线 `weiyang_verify` 核对记录见 [examples/live-0.4.0-verification.json](examples/live-0.4.0-verification.json)：示例计划 `passed`，命令计划默认 `blocked`，显式 `allowCommands:true` 后 `passed`。
+## 0.19.0 在线核对
 
-0.5.0 的在线 `weiyang_method` 核对记录见 [examples/live-0.5.0-verification.json](examples/live-0.5.0-verification.json)：方法台在桌面 profile 重载后可供当前会话调用，记录 `map`/`explain`/`brief`/`audit` 的返回摘要（20 张卡、7 家族、8 阶段、10 审计字段）。
+记录见 [examples/live-0.19.0-verification.json](examples/live-0.19.0-verification.json)。对桌面 profile 执行 `plugin_manager{action:"set_bundle", target:"@dsm93721/dsh-weiyang-engineering", enabled:true}`，返回 `changed:false`、`application:"applied"`、无警告。随后：
 
-0.6.0 的在线自动上下文核对记录见 [examples/live-0.6.0-verification.json](examples/live-0.6.0-verification.json)：桌面 profile 重载工程包后，当前 `preset=weiyang` 会话在下一步自动收到“未央环境快照”运行时上下文；记录包含预设、路由、轮次、压力桶、累计用量桶与“非计费”说明。
+- `weiyang_check{op:"math:eval", args:{expr:"2+2"}}` 返回 `{"value":"4"}`。
+- `weiyang_check{op:"inference:check", ...}` 返回 `wellFormed:true`、`defects:[]`、`counterexampleCount:0`、`witness:{kind:"positive"}`。
+- `weiyang_scar{op:"status"}` 正常响应（当前会话有 10 条既有的 `strikes=1` 内存疤痕），确认免疫行与控制工具仍运行。
+- 调用已删除的 `weiyang_taihe{op:"map"}` 返回 `Error: unknown tool "weiyang_taihe"`；其余被删工具未逐个在线调用，由静态注册测试与 `bundle-check.mjs` 覆盖。
+- 用 `read_image` 读取生成的 1×1 PNG（原始 68 字节；DSH 归一化副本 44 字节 image/webp，sha256 `e68bb6828d842a6c845223b2966aef7c28134491c003f940020e17ee8b06391d`）：`weiyang_watch{op:"status"}` 显示 `reel=1f/12 refs=44B ttl=300s`、`#1 age=3s source=read_image 1x1 44B`；`watch{args:{limit:1}}` 返回同一图片；`clear` 报告 `dropped=1`。图片仍在当前请求时未出现重复 `weiyang-visual` 注入。临时 PNG 检查后已删除；DSH 归一化附件保留在其附件存储中。
+- 重载后当前会话继续收到 `[ENV]`（含 `net=`、`fb=`）与 `[META] observe-only` 行；这是当前会话的本地观察，不是独立传感器校准或计费证明。
 
-0.7.0 的在线扩展反馈核对记录见 [examples/live-0.7.0-verification.json](examples/live-0.7.0-verification.json)：桌面 profile 重载工程包后，基础快照自动出现；一次空文件读取失败后自动出现“反馈：本轮 工具失败1(read)”；启动短后台任务后自动出现“态势：jobs=1”，停止过程中出现“jobs=0+1停”。goal/plan/team/subagents 与 workspace 传感器在单元测试中以假服务/事件核对；未在所有真实服务上逐项在线演练。
+## 未测与边界
 
-0.8.0 的在线模型可读格式核对记录见 [examples/live-0.8.0-verification.json](examples/live-0.8.0-verification.json)：桌面 profile 重载工程包（0.8.0）后，基础层改为 `[ENV]` / `turn=` / `ctx=` / `usage=` / `note=` 的 key=value 格式；一次缺失文件读取后自动出现 `fb=cur:toolErr=1(last=read)`。重载会清空 Host 进程内的传感器状态；0.8.0 格式的 `ws=`/`jobs=` 行由单测覆盖，未在本次重载后逐项线上复验（0.7.0 的旧格式 workspace/jobs 已验证）。
-
-0.9.0 的在线编码闸门核对记录见 [examples/live-0.9.0-verification.json](examples/live-0.9.0-verification.json)：重载后 `discover` 识别当前工程包的 Node/npm 与 `test` 脚本；`gate` 运行 `npm run test --silent` 返回 `gate=passed ok=1/1`，通过项不展开输出；一次显式失败命令返回 `gate=failed ... exit=3 ... tail="gate probe failed"`。pytest/Go 发现、未授权拒绝、未知检查与 cwd 越界由单测覆盖；Rust 发现只有代码检查，未线上运行。
-
-0.10.0 的在线免疫疤痕核对记录见 [examples/live-0.10.0-verification.json](examples/live-0.10.0-verification.json)：通过 `plugin_manager set_bundle`（已启用，`changed:false`）触发桌面 profile 的 HMR 重组后，`weiyang_scar` 在当前 `preset=weiyang` 会话可用；同一缺失文件 `read` 两次产生 `FS_NOT_FOUND`，第三次由宿主在 `tools/pre-execute` 拒绝（提示已失败 2 次、暂停约 118s）；`status` 显示 `strikes=2`、`blockedFor=116s` 和疤痕 id；按 id 豁免后 `status` 清空。成功清除、参数变化、控制错误排除、observe、TTL/容量与过滤仍由单测覆盖；未度量误拦率或任务效果。
-
-0.12.0 的在线 observe-only 核对记录见 [examples/live-0.12.0-verification.json](examples/live-0.12.0-verification.json)：工程包重载（`application: "applied"`）后，当前 `preset=weiyang` 会话在下一步收到 `[META] observe-only; … floor=… budget=[…] burn=[…] h=1 zone=…`；首条 `n=0` 且 `missing=errorRate`，工具事件后 `missing` 清除、`n` 随新的累计用量递增。它是本地自报快照，不是独立验证或真实任务效果证据。
-
-0.13.0 的在线 `hw=` 核对记录见 [examples/live-0.13.0-verification.json](examples/live-0.13.0-verification.json)：`plugin_manager set_bundle`（`changed:false`，`application:"applied"`）触发 HMR 后，当前 `preset=weiyang` 会话下一步的 `[ENV]` 第二行由 `turn=17 ctx=10-20% window=1M usage=in59M/out530k` 变为追加 `hw=cpu8t/ram7.8G`；其余行不变。`formatHardware`/`detectHardware`、格式、隐私边界（无 CPU 型号/主机名/负载）与 `hardware:false` 由单测覆盖（`test/env-context.test.mjs` 14 项）。该记录是本地自报，不是独立验证或性能基准。
-
-0.15.0 尚未做桌面 profile 重载后的在线核对（安装/重载由用户决定）；当前证据仅为 `node:test` 167 项、三个 registration-smoke 与 Electron Node 下 `bundle-check.mjs` 46 项。自动 `weiyang:method-habits` 上下文已移除，由“只注册 `weiyang:env`”的单元测试与补丁配置检查覆盖；静态摘要出现在 `weiyang_method` 工具描述与 `map` 输出由单测覆盖。尚未在线核对重载后工具描述是否更新、`map` 是否包含摘要，或模型是否注意/使用静态工具描述。
-
-## 未测
-
-- 未在真实 Windows/macOS 桌面任务上做工程行为对照或成本/延迟测量；
-- 全量测试中的既有跨进程锁并发用例在 0.11.0 首轮出现 1 次偶发失败（`only clean busy errors are acceptable`），随后两次重跑通过；未改锁实现，也未消除该时序偶发，资源竞争下仍可能出现。
-- `weiyang-metabolism` 已在线出现，但只做 observe-only 注入：`teamLoad`/`taskLoad`/`errorRate` 是可用服务的代理特征，未逐场景校准其解释力；`horizon` 固定为 1，`reserve` 无不确定性区间；未做模型/窗口切换或压缩后的在线效果测量，无跨会话/跨重载持久化（按迭代需要重置），无风险概率头或 actuator。没有真实会话的区间覆盖率、任务质量或成本效果评估；没有外部账单上限（DSH 目前也不提供可靠货币配额）；没有固定配额配置，但这不是成本保证。上下文行本身会增加少量 token 开销。
-- `weiyang-immune` 已在桌面 profile 重载后以当前模型的重复缺失文件读取验证最窄链路（两次失败→第三次宿主拒绝→status→forgive），但未度量误拦率、重复失败下降、用户豁免成本或对任务完成质量的影响；未在线验证成功清除、PTC 嵌套调用、远程执行主机或跨进程/重启（成功清除等由单测覆盖）；它按完全相同的参数键生效，同一错误但参数稍有变化不会命中；
-- 未验证 `weiyang_check` 的输入事实、来源真实性或模型输出质量；
-- 未验证 `weiyang_method` 的历史条目原典准确性、学术争议、关键词匹配的语义召回率或方法建议的实际决策效果；`audit` 只检查结构字段是否写出；6 张实践卡来自本地 22 轮研究/复核记录的自报经验，未做对照效果验证；方法卡是外置按需清单，是否/多大程度影响模型默认行为未测；
-- `weiyang-env-context` 在单元测试（假 `systemPrompt`/`tokenMeter`/`sessionProjections`/事件/状态服务）与桌面 profile 在线注入中核对，并在线上触发了 tool-error、jobs 与 workspace 传感器；goal/plan/team/subagents 的在线真实服务尚未逐项演练。未做长会话的频率/体量测量、子代理与多预设在线对照，也未验证新格式对模型后续行为或任务效果的影响；0.15.0 的静态方法习惯摘要位于 `weiyang_method` 工具描述与 `map` 输出（不再自动注入），未在线验证重载后的描述可见性、模型注意/调用频率、token 开销或对研究质量的影响，也不把静态可见当作“已内化为默认知识”；`tokenMeter` 数字的准确性和切换模型时的短暂混合不在本包控制内；工具软失败文本（未标记 `isError`）不会进入反馈计数；
-- `weiyang_verify` 的 `reviews` 是自报标签，未做签名/身份/独立性验证；命令只验证退出码和输出断言，不限制命令读写范围；未对所有平台上的进程树超时终止做独立实测；`stdoutSha256` 只固定输出字节，不证明脚本逻辑或数值为真；
-- `pnp_lab` 的 `proved` 闸门只约束记账形式（`review.status=passed` 或 `userApproved` 自报标记），不验证复核者独立性、复核质量、证据充分性或结论为真；`parts`/`review`/`scripts` 都是调用者自报数据；
-- 未验证与未央演化插件同时安装后的全部运行时交互；只验证了 manifest/patch 行与工具名不重合、工程包不注册预设；
-- 未用真实研究长任务评估 PNP 实验台的发现效率、成本或模型使用效果；只验证文档所列有限输入下的计算/存储行为，不验证其足以支持任何 P vs NP 结论；
-- 未在 macOS/Linux 实测 PNP 的跨进程锁与路径安全检查；当前结果来自 Windows；
-- 未验证个人/危机事项的专业判断。
+- 未在真实 Windows/macOS 桌面长任务上做工程效果、成本或延迟对照；只验证当前 Windows 环境。
+- `lib/taihe/inference.js` 在裁剪时因依赖排查删除后按原测试要求重建，并通过原 `taihe/verify.test.mjs` 的 `inference:check` 用例；未与 0.18.0 旧实现逐字节或逐分支比对。其余 17 项继承核验的 vendor/适配代码未改。
+- 视觉记忆的在线核对仅用一张合成 1×1 PNG，验证“工具结果 → 帧登记 → status/watch/clear”；真实压缩触发的智能补帧、模型是否采用补入图片、offloaded 不重注、CUA 多帧截图、真实用户上传、长会话、不同模型路由的图片输入能力与视觉 token 成本均未在线演练（缺失判定/冷却/帧数/offloaded 由假会话单测覆盖）。`watch` 的图片回看由 DSH 图片管道处理，不保证模型理解或保留旧帧；自动删除的是内存索引，不删除 DSH 附件。
+- 自动环境层的真实服务覆盖局限于当前会话观察到的 `[ENV]`/`net=`/`fb=` 与 `[META]` 行；goal/plan/team/jobs/workspace 等传感器在单测中用假服务/事件核对，未在当前重载后逐项在线演练；`tokenMeter` 数字的准确性、路由/窗口切换的短暂混合与不同预设/子代理对照未在线测量。工具软失败文本（未标 `isError`）不计入反馈。
+- 免疫层本次只在线读取 `weiyang_scar status`，未重新演练“两次失败→阻断→豁免”的完整链路；该链路由 `immune.test.mjs` 与更早 0.10.0 在线记录覆盖。未度量误拦率、豁免成本或任务质量；疤痕只做相同失败的窄匹配，不验证根因，可能误伤条件已变化的合法重试。
+- 代谢层未做新的在线轨迹核对、区间覆盖率或真实成本效果评估；其数字是 token 观测与后验估计，不是账单、配额或独立校准结果；`horizon=1`，无跨会话/跨重载持久化。
+- 未在 macOS/Linux 实测环境层或网络采样；网络监测只针对单个端点的 TCP 握手（默认 `api.deepseek.com:443`），未测多地区/多端点、DNS/代理/防火墙、睡眠唤醒或长时稳定性，阈值未做误报率校准，也不自动切换模型或路由。
+- 未验证 `weiyang_check` 输入事实、来源真实性、`wellFormed` 与命题真值的关系；`code:check{run:true}` 会以当前 OS 用户执行、无沙箱，只适用于受信输入。`claim:gate`、`risk:audit`、`team:plan`、`inference:check` 等只做形式/启发式检查，不是专业裁决。
+- 未删除也不应删除既有 `.dsh/weiyang/`、`.dsh/taihe/`、`.pnp-lab/` 记录或 DSH 附件；本次只删除插件代码、测试与文档，不验证这些旧数据的可恢复性（旧工具已移除）。

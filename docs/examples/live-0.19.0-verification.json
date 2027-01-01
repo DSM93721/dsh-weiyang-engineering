@@ -1,0 +1,60 @@
+{
+  "package": "@dsm93721/dsh-weiyang-engineering",
+  "version": "0.19.0",
+  "date": "2027-01-01",
+  "platform": "Windows, DSH 0.4.0-rc.2",
+  "reload": {
+    "action": "plugin_manager set_bundle",
+    "target": "@dsm93721/dsh-weiyang-engineering",
+    "enabled": true,
+    "changed": false,
+    "application": "applied",
+    "warnings": []
+  },
+  "checks": [
+    {
+      "name": "retained-calculator",
+      "call": "weiyang_check{op:\"math:eval\",args:{expr:\"2+2\"}}",
+      "result": "{\"value\":\"4\"}"
+    },
+    {
+      "name": "retained-inference-check",
+      "call": "weiyang_check{op:\"inference:check\",args:{subject:\"sound\",sadhya:\"impermanent\",hetu:\"produced\",pakshadharmata:true,pakshaBasis:\"produced by causes\",vyapti:\"whatever is produced is impermanent\",vyaptiBasis:\"pot etc.; no known counterexample\",examples:[{case:\"pot\",hasHetu:true,hasSadhya:true}]}}",
+      "result": "wellFormed=true, defects=[], counterexampleCount=0, witness.kind=positive; note says formal-only and not truth."
+    },
+    {
+      "name": "retained-scar-control",
+      "call": "weiyang_scar{op:\"status\"}",
+      "result": "The tool responded in this preset=weiyang session with 10 active in-memory scars (all strikes=1) from earlier tool failures; this confirms the immune row and its control tool still run after the reload."
+    },
+    {
+      "name": "removed-tool",
+      "call": "weiyang_taihe{op:\"map\"}",
+      "result": "Error: unknown tool \"weiyang_taihe\""
+    },
+    {
+      "name": "vision-capture-and-clear",
+      "sourceImage": {
+        "tool": "read_image",
+        "name": "weiyang-slim-vision-probe.png",
+        "originalBytes": 68,
+        "sha256": "431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460",
+        "normalized": "image/webp 1x1, 44 bytes, sha256 e68bb6828d842a6c845223b2966aef7c28134491c003f940020e17ee8b06391d"
+      },
+      "result": "After read_image, weiyang_watch status showed reel=1f/12 refs=44B ttl=300s and '#1 age=3s source=read_image 1x1 44B'; watch{limit:1} returned the same image; clear reported dropped=1. No duplicate weiyang-visual injection occurred while the image was still in the current request.",
+      "note": "The 1x1 PNG probe file in TEMP was removed after the check; DSH's normalized attachment copy remains under DSH's own attachment store."
+    }
+  ],
+  "environment": {
+    "result": "The running session continued to receive [ENV] (preset, route, pressure, usage, hw, net, fb/note) and [META] observe-only lines after reload.",
+    "scope": "Observed in the same live session only; not an independent sensor calibration or billing measurement."
+  },
+  "automated": {
+    "nodeTest": { "passed": 73, "failed": 0 },
+    "registrationSmoke": "PASS: 2 tools, check/watch-map behavior, clean disposal",
+    "electronBundleCheck": { "passed": 52, "failed": 0, "skipped": 0 },
+    "siblingNodeTest": { "passed": 34, "failed": 0 },
+    "siblingSplitCheck": { "passed": 10, "failed": 0, "skipped": 0 }
+  },
+  "scope": "Local self-reported snapshot. Only the retained calculator (math and inference), weiyang_watch with one synthetic 1x1 PNG, and weiyang_scar status were called online after reload. weiyang_taihe was used as the removed-tool probe; the other removed tools are covered only by static registration tests and bundle-check, not by individual live calls. Real compaction-triggered smart rehydration, model adoption, offloaded-image handling, CUA screenshots, user uploads, long sessions, all environment sensors and model-route image support were not exercised live. No old ledgers, attachments or plugin data were deleted."
+}
